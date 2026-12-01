@@ -254,7 +254,7 @@
         </div>
       </div>
 
-      <!-- Expansive Signature Area (Height dynamically solved by AABB to guarantee 0px overflow) -->
+      <!-- Expansive Signature Area (Kept at full GUI size; height dynamically solved by AABB for 0px overflow) -->
       <div id="sigSection" class="flex-1 flex flex-col min-h-0">
         <div class="flex items-center justify-between mb-1 shrink-0">
           <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500">
@@ -765,8 +765,8 @@
                 <div id="certSignaturesRow" class="w-[82%] mx-auto grid grid-cols-3 gap-6 items-end">
                   <!-- Left: H.O.D of Computer Science Dept. — Mrs. Sandy Shaw -->
                   <div class="flex flex-col items-center bg-white/95 rounded-lg px-2 py-1">
-                    <div class="h-11 w-full flex items-end justify-center overflow-visible">
-                      <img id="certPreviewHodSig" src="" alt="Mrs. Sandy Shaw Signature" class="hidden max-h-14 max-w-full object-contain -mb-1" />
+                    <div class="h-12 w-full flex items-end justify-center overflow-visible">
+                      <img id="certPreviewHodSig" src="" alt="Mrs. Sandy Shaw Signature" class="hidden max-h-[68px] max-w-full object-contain -mb-1" />
                       <span id="certPreviewHodPlaceholder" class="text-[10.5px] italic text-slate-400 pb-1">(H.O.D Signature)</span>
                     </div>
                     <div class="w-full border-t-[1.5px] border-micoNavy pt-1">
@@ -777,8 +777,8 @@
 
                   <!-- Center: Participant Digital Signature -->
                   <div class="flex flex-col items-center bg-white/95 rounded-lg px-2 py-1">
-                    <div class="h-11 w-full flex items-end justify-center overflow-visible">
-                      <img id="certPreviewSig" src="" alt="Participant Signature" class="hidden max-h-14 max-w-full object-contain -mb-1" />
+                    <div class="h-12 w-full flex items-end justify-center overflow-visible">
+                      <img id="certPreviewSig" src="" alt="Participant Signature" class="hidden max-h-[68px] max-w-full object-contain -mb-1" />
                       <span id="certPreviewSigPlaceholder" class="text-[10.5px] italic text-slate-400 pb-1">(Participant Signature)</span>
                     </div>
                     <div class="w-full border-t-[1.5px] border-micoNavy pt-1">
@@ -789,8 +789,8 @@
 
                   <!-- Right: Seminar Chairperson — Jamareo Crumbie -->
                   <div class="flex flex-col items-center bg-white/95 rounded-lg px-2 py-1">
-                    <div class="h-11 w-full flex items-end justify-center overflow-visible">
-                      <img id="certPreviewChairSig" src="" alt="Jamareo Crumbie Signature" class="hidden max-h-14 max-w-full object-contain -mb-1" />
+                    <div class="h-12 w-full flex items-end justify-center overflow-visible">
+                      <img id="certPreviewChairSig" src="" alt="Jamareo Crumbie Signature" class="hidden max-h-[68px] max-w-full object-contain -mb-1" />
                       <span id="certPreviewChairPlaceholder" class="text-[10.5px] italic text-slate-400 pb-1">(Chairperson Signature)</span>
                     </div>
                     <div class="w-full border-t-[1.5px] border-micoNavy pt-1">
@@ -1118,7 +1118,7 @@
         this.ctx.lineCap = 'round';
         this.ctx.lineJoin = 'round';
         this.ctx.strokeStyle = '#071636';
-        this.ctx.lineWidth = 2.8;
+        this.ctx.lineWidth = 3.2;
         this.redrawAll();
       }
 
@@ -1220,6 +1220,58 @@
       toDataURL() {
         if (!this.hasSignature) return '';
         if (this.loadedImageDataUrl && this.strokes.length === 0) return this.loadedImageDataUrl;
+
+        // Auto-crop transparent whitespace around the drawn ink so signatures render
+        // bold and full-sized on the Certificate Preview and GAS PDF export
+        try {
+          const w = this.canvas.width;
+          const h = this.canvas.height;
+          if (w > 0 && h > 0) {
+            const imgData = this.ctx.getImageData(0, 0, w, h).data;
+            let minX = w, minY = h, maxX = -1, maxY = -1;
+
+            for (let y = 0; y < h; y++) {
+              const rowOffset = y * w * 4;
+              for (let x = 0; x < w; x++) {
+                if (imgData[rowOffset + x * 4 + 3] > 10) {
+                  if (x < minX) minX = x;
+                  if (x > maxX) maxX = x;
+                  if (y < minY) minY = y;
+                  if (y > maxY) maxY = y;
+                }
+              }
+            }
+
+            if (maxX >= minX && maxY >= minY) {
+              const dpr = Math.max(window.devicePixelRatio || 1, 2);
+              const pad = Math.round(8 * dpr);
+              const cropX = Math.max(0, minX - pad);
+              const cropY = Math.max(0, minY - pad);
+              const cropW = Math.min(w - cropX, (maxX - minX + 1) + pad * 2);
+              const cropH = Math.min(h - cropY, (maxY - minY + 1) + pad * 2);
+
+              // Scale up the cropped signature by +0.2 (1.2x normal) while staying compact for Google Sheets
+              const SIG_SCALE_UP = 1.2;
+              const maxOutW = 672;
+              const maxOutH = 264;
+              const scale = Math.min(SIG_SCALE_UP, maxOutW / cropW, maxOutH / cropH);
+              const outW = Math.max(1, Math.round(cropW * scale));
+              const outH = Math.max(1, Math.round(cropH * scale));
+
+              const trimCanvas = document.createElement('canvas');
+              trimCanvas.width = outW;
+              trimCanvas.height = outH;
+              const trimCtx = trimCanvas.getContext('2d');
+              trimCtx.imageSmoothingEnabled = true;
+              trimCtx.imageSmoothingQuality = 'high';
+              trimCtx.drawImage(this.canvas, cropX, cropY, cropW, cropH, 0, 0, outW, outH);
+              return trimCanvas.toDataURL('image/png');
+            }
+          }
+        } catch (err) {
+          console.warn('Signature auto-crop fallback:', err);
+        }
+
         return this.canvas.toDataURL('image/png');
       }
 
@@ -2818,14 +2870,14 @@ function buildCertificatePdf(fullName, sigBase64, hodSig, chairSig, micoLogo, de
     : '';
 
   const hodImg = hodSig
-    ? '<img src="' + hodSig + '" style="max-height:58px;max-width:175px;display:block;margin:0 auto -4px auto;" />'
-    : '<div style="height:50px;"></div>';
+    ? '<img src="' + hodSig + '" style="max-height:70px;max-width:210px;display:block;margin:0 auto -4px auto;" />'
+    : '<div style="height:56px;"></div>';
   const partImg = sigBase64
-    ? '<img src="' + sigBase64 + '" style="max-height:58px;max-width:175px;display:block;margin:0 auto -4px auto;" />'
-    : '<div style="height:50px;"></div>';
+    ? '<img src="' + sigBase64 + '" style="max-height:70px;max-width:210px;display:block;margin:0 auto -4px auto;" />'
+    : '<div style="height:56px;"></div>';
   const chairImg = chairSig
-    ? '<img src="' + chairSig + '" style="max-height:58px;max-width:175px;display:block;margin:0 auto -4px auto;" />'
-    : '<div style="height:50px;"></div>';
+    ? '<img src="' + chairSig + '" style="max-height:70px;max-width:210px;display:block;margin:0 auto -4px auto;" />'
+    : '<div style="height:56px;"></div>';
 
   const html = \`
     <!DOCTYPE html>
