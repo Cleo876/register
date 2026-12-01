@@ -1,0 +1,2734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>ICT Professional Seminar 2026 — Fast Check-In Kiosk</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Direct Client-Side PDF Export Libraries (Works inside Gemini iframe & mobile tablets without window.print) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <!-- Google Fonts: Inter (UI), Cinzel & Montserrat (Legible Certificate), UnifrakturMaguntia (Mico Header) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800&family=UnifrakturMaguntia&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            gothic: ['UnifrakturMaguntia', 'serif'],
+            certTitle: ['Cinzel', 'serif'],
+            certName: ['Montserrat', 'sans-serif']
+          },
+          colors: {
+            micoNavy: '#071636',
+            micoRoyal: '#0D3B8E',
+            micoBlue: '#0077E6',
+            micoCyan: '#00C2FF',
+            micoGold: '#D4AF37',
+            micoGoldLight: '#F3D060'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    html, body {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      background-color: #ffffff;
+    }
+
+    input, textarea, pre, code {
+      user-select: text;
+    }
+
+    /* Prevent iOS/Android page scroll while signing */
+    .sig-canvas {
+      touch-action: none;
+      cursor: crosshair;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Subtle gold shimmer for primary CTA */
+    .btn-mico-primary {
+      background: linear-gradient(135deg, #071636 0%, #0D3B8E 55%, #0077E6 100%);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    .btn-mico-primary:active {
+      transform: scale(0.99);
+      filter: brightness(1.06);
+    }
+
+    /* Optional privacy blur for signatures in Producer Queue until hovered or unmasked */
+    .sig-masked {
+      filter: blur(5px);
+      transition: filter 0.2s ease;
+    }
+    .sig-masked:hover {
+      filter: blur(0);
+    }
+
+    /* Print styling for full-page landscape Certificate PDF export directly from browser */
+    @page {
+      size: 11in 8.5in;
+      margin: 0;
+    }
+    @media print {
+      html, body {
+        overflow: visible !important;
+        height: auto !important;
+        background: #ffffff !important;
+      }
+      body * {
+        visibility: hidden;
+      }
+      body:not(.printing-register) #printableCertificate,
+      body:not(.printing-register) #printableCertificate * {
+        visibility: visible;
+      }
+      body:not(.printing-register) #printableCertificate {
+        position: fixed !important;
+        inset: 0 !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 11in !important;
+        height: 8.5in !important;
+        transform: none !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        border: none !important;
+      }
+
+      /* Print styling for Official Attendance / Team Register PDF Export */
+      body.printing-register #printableRegister,
+      body.printing-register #printableRegister * {
+        visibility: visible;
+      }
+      body.printing-register #printableRegister {
+        display: block !important;
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 20px !important;
+      }
+    }
+  </style>
+</head>
+<body class="font-sans text-slate-900 bg-white flex flex-col w-screen h-[100dvh] overflow-hidden">
+
+  <!-- =========================================================================
+       SLIM FULL-BLEED MICO HEADER
+       - Triple-tap brand title or status dot -> Producer Control Panel
+       - Double-tap subtle checkbox -> Toggle Seminar Team Registration Mode
+       ========================================================================= -->
+  <header id="kioskHeader" class="w-full bg-micoNavy text-white px-4 py-2.5 border-b-2 border-micoGold flex items-center justify-between shrink-0 transition-colors">
+    <!-- Stealth Trigger #1: Triple-tap brand title -->
+    <div id="stealthBrandTrigger" class="flex items-center gap-2.5 cursor-pointer">
+      <div class="w-7 h-7 rounded-lg bg-white/10 border border-micoGold/50 flex items-center justify-center shrink-0 overflow-hidden p-0.5">
+        <img
+          src="https://www.eduopinions.com/wp-content/uploads/2024/03/The-Mico-University-College.png"
+          alt="Mico Crest"
+          onerror="this.onerror=null; this.src='https://placehold.co/32x32/071636/F3D060?text=M';"
+          class="w-full h-full object-contain"
+        />
+      </div>
+      <div class="leading-tight">
+        <p class="text-[10px] font-bold tracking-[0.16em] text-micoGoldLight uppercase">The Mico University College</p>
+        <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">ICT Professional Seminar 2026</h1>
+      </div>
+    </div>
+
+    <!-- Right Controls: Subtle Double-Tap Team Mode Checkbox + Triple-Tap Status Dot -->
+    <div class="flex items-center gap-1.5">
+      <!-- Clear indicator shown ONLY when Team Registration Mode is active -->
+      <span
+        id="teamModeIndicator"
+        class="hidden items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/80 text-emerald-200 text-[10px] font-extrabold uppercase tracking-wider cursor-pointer"
+        title="Double-tap to return to regular participant mode"
+      >
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        Team Mode • 2× Tap Exit
+      </span>
+
+      <!-- Subtle Double-Tap Checkbox for Seminar Team Registration Mode -->
+      <button
+        id="teamModeTrigger"
+        type="button"
+        aria-label="Toggle Team Registration Mode (Double-tap)"
+        aria-pressed="false"
+        class="p-2 rounded-lg focus:outline-none opacity-30 hover:opacity-80 transition flex items-center justify-center"
+      >
+        <span id="teamModeBox" class="w-4 h-4 rounded border border-white/50 flex items-center justify-center transition">
+          <svg id="teamModeCheckIcon" class="hidden w-3 h-3 text-micoNavy" fill="none" stroke="currentColor" stroke-width="3.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </span>
+      </button>
+
+      <!-- Stealth Trigger #2: Subtle sync status dot (Triple-tap for Producer Panel) -->
+      <button
+        id="stealthDotTrigger"
+        type="button"
+        aria-label="Status"
+        class="p-2.5 -mr-1.5 rounded-full focus:outline-none opacity-65 hover:opacity-100 transition"
+      >
+        <span id="syncDot" class="block w-2 h-2 rounded-full bg-amber-400"></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       FULL-BLEED ZERO-SCROLL KIOSK FORM (AABB VIEWPORT-CONTAINED)
+       ========================================================================= -->
+  <main id="kioskMain" class="flex-1 w-full bg-white flex flex-col px-4 sm:px-6 pt-3 pb-3 overflow-hidden min-h-0">
+    <form id="checkinForm" novalidate autocomplete="off" class="flex-1 flex flex-col gap-2.5 min-h-0">
+
+      <!-- Inline Validation Message (Hidden unless needed; triggers AABB refit) -->
+      <div id="formErrorBanner" class="hidden px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2 shrink-0">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+        </svg>
+        <span id="formErrorText">Please complete all fields and sign below.</span>
+      </div>
+
+      <!-- Inputs Row: Stacked on narrow phones, side-by-side on tablets/landscape -->
+      <div id="inputsRow" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 shrink-0">
+        <!-- Full Name -->
+        <div>
+          <label for="fullName" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+            Full Name <span class="font-normal normal-case text-slate-400">(for certificate)</span>
+          </label>
+          <input
+            id="fullName"
+            name="fullName"
+            type="text"
+            required
+            autocomplete="off"
+            autocapitalize="words"
+            spellcheck="false"
+            enterkeyhint="next"
+            placeholder="e.g. Jordan Campbell"
+            class="w-full px-3.5 py-2.5 text-base font-semibold text-slate-900 bg-slate-50 border-2 border-slate-200 rounded-xl focus:outline-none focus:border-micoBlue focus:bg-white transition placeholder:text-slate-400 placeholder:font-normal"
+          />
+        </div>
+
+        <!-- Email Address -->
+        <div>
+          <label for="email" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+            Email Address
+          </label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            inputmode="email"
+            required
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            enterkeyhint="done"
+            placeholder="name@email.com"
+            class="w-full px-3.5 py-2.5 text-base font-semibold text-slate-900 bg-slate-50 border-2 border-slate-200 rounded-xl focus:outline-none focus:border-micoBlue focus:bg-white transition placeholder:text-slate-400 placeholder:font-normal"
+          />
+        </div>
+      </div>
+
+      <!-- Expansive Signature Area (Height dynamically solved by AABB to guarantee 0px overflow) -->
+      <div id="sigSection" class="flex-1 flex flex-col min-h-0">
+        <div class="flex items-center justify-between mb-1 shrink-0">
+          <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            Signature
+          </label>
+          <!-- Only visible once strokes exist -->
+          <button
+            id="clearSigBtn"
+            type="button"
+            class="hidden text-xs font-bold text-slate-400 hover:text-rose-600 px-2 py-0.5 rounded-lg transition"
+          >
+            Clear
+          </button>
+        </div>
+
+        <div id="sigContainer" class="relative w-full flex-1 min-h-[96px] bg-slate-50 border-2 border-slate-200 rounded-2xl overflow-hidden transition-colors">
+          <!-- Baseline guide -->
+          <div class="pointer-events-none absolute inset-x-6 bottom-6 border-b border-dashed border-slate-300"></div>
+          <!-- Prompt hint (fades out immediately on first touch) -->
+          <div id="sigPlaceholder" class="pointer-events-none absolute inset-0 flex items-center justify-center text-slate-400/75 text-sm sm:text-base font-medium transition-opacity duration-150">
+            Sign here with finger or stylus
+          </div>
+          <canvas id="signatureCanvas" class="sig-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Single Primary Submit Button -->
+      <button
+        id="submitBtn"
+        type="submit"
+        class="btn-mico-primary w-full py-3.5 rounded-2xl text-white font-extrabold text-base sm:text-lg tracking-wide shadow-md flex items-center justify-center gap-2 shrink-0"
+      >
+        <span id="submitBtnLabel">Submit Check-In</span>
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+        </svg>
+      </button>
+    </form>
+  </main>
+
+  <!-- =========================================================================
+       INSTANT FULL-SCREEN SUCCESS OVERLAY (AUTO-RESETS IN 1.2s, TAP TO SKIP)
+       ========================================================================= -->
+  <div id="successOverlay" class="hidden fixed inset-0 z-40 bg-micoNavy/95 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center text-white cursor-pointer">
+    <div id="successIconWrap" class="w-20 h-20 rounded-full bg-emerald-500/20 border-2 border-emerald-400 flex items-center justify-center mb-4">
+      <svg class="w-10 h-10 text-emerald-400" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+      </svg>
+    </div>
+    <h2 id="successTitle" class="text-2xl sm:text-3xl font-extrabold tracking-tight">Checked In!</h2>
+    <p id="successNameLabel" class="text-micoGoldLight font-bold text-lg sm:text-xl mt-1"></p>
+    <p id="successSubLabel" class="text-blue-200 text-xs sm:text-sm mt-2 max-w-xs">
+      Your Certificate of Participation will be emailed starting at 1:30 PM.
+    </p>
+    <p class="mt-6 text-[11px] uppercase tracking-widest text-blue-300/60">Tap anywhere for next person</p>
+  </div>
+
+  <!-- =========================================================================
+       STEALTH PRODUCER CONTROL PANEL (TRIPLE-TAP TITLE OR DOT TO OPEN)
+       ========================================================================= -->
+  <div id="producerModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+    <div class="w-full max-w-5xl h-[94dvh] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+
+      <!-- Modal Header -->
+      <div class="bg-micoNavy text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-micoGold shrink-0">
+        <div>
+          <p class="text-[10px] font-bold uppercase tracking-widest text-micoGoldLight">Developer &amp; Producer Controls</p>
+          <h2 class="text-base sm:text-lg font-extrabold">Mico ICT Seminar 2026 — System Console</h2>
+        </div>
+        <button id="closeProducerBtn" type="button" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Navigation Tabs -->
+      <div class="bg-slate-100 px-4 pt-2 border-b border-slate-200 flex gap-1 overflow-x-auto shrink-0">
+        <button id="tabBtn-setup" type="button" onclick="switchProducerTab('setup')" class="px-3.5 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 transition whitespace-nowrap">
+          1. GAS Setup
+        </button>
+        <button id="tabBtn-officials" type="button" onclick="switchProducerTab('officials')" class="px-3.5 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 transition whitespace-nowrap">
+          2. Official Signatures
+        </button>
+        <button id="tabBtn-queue" type="button" onclick="switchProducerTab('queue')" class="px-3.5 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 transition whitespace-nowrap">
+          3. Participants (<span id="tabQueueCount">0</span>)
+        </button>
+        <button id="tabBtn-team" type="button" onclick="switchProducerTab('team')" class="px-3.5 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 transition whitespace-nowrap">
+          4. Team (<span id="tabTeamCount">0</span>)
+        </button>
+        <button id="tabBtn-certificate" type="button" onclick="switchProducerTab('certificate')" class="px-3.5 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 transition whitespace-nowrap">
+          5. Certificate Preview
+        </button>
+        <button id="tabBtn-gascode" type="button" onclick="switchProducerTab('gascode')" class="px-3.5 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 transition whitespace-nowrap">
+          6. Companion GAS
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div id="producerModalBody" class="flex-1 overflow-y-auto p-4 sm:p-5 bg-white min-h-0">
+
+        <!-- ===== TAB 1: GAS CONNECTION SETUP, LIVE VERIFICATION & TEST FIRE ===== -->
+        <section id="tabPanel-setup" class="space-y-4">
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <div>
+              <h3 class="font-bold text-micoNavy text-base">Google Apps Script Web App URL</h3>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Paste your deployed GAS Web App URL (<code class="bg-slate-200 px-1 rounded">/exec</code>). Clicking <strong>Save &amp; Verify</strong> runs a live permission handshake to confirm communication is approved.
+              </p>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input
+                id="gasUrlInput"
+                type="url"
+                placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+                class="flex-1 px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-micoBlue"
+              />
+              <button
+                id="saveGasUrlBtn"
+                type="button"
+                onclick="saveGasUrl()"
+                class="px-5 py-2.5 rounded-xl bg-micoNavy hover:bg-micoRoyal text-white font-bold text-sm transition active:scale-95 shrink-0"
+              >
+                Save &amp; Verify
+              </button>
+            </div>
+
+            <!-- Live Verification Approval / Denial Box -->
+            <div id="gasVerifyBox" class="hidden p-3.5 rounded-xl border text-xs space-y-1">
+              <div class="flex items-center gap-2 font-extrabold text-sm">
+                <span id="gasVerifyBadge"></span>
+                <span id="gasVerifyTitle"></span>
+              </div>
+              <p id="gasVerifyDetail" class="leading-relaxed"></p>
+            </div>
+          </div>
+
+          <!-- Test Fire Control Box -->
+          <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-amber-950 text-sm">Test Fire Certificate Dispatch (Safe Dry-Run)</h3>
+                <p class="text-xs text-amber-800/90 mt-0.5">
+                  Sends test PDF certificates to unsent entries in Google Sheets and marks Column H (<code class="bg-amber-100 px-1 rounded font-semibold">Test_Sent</code>) as <strong>TEST_SENT</strong> so the 1:30 PM live batch automatically skips them.
+                </p>
+              </div>
+              <button
+                id="testFireBtn"
+                type="button"
+                onclick="triggerTestFire()"
+                class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-sm transition active:scale-95 shrink-0"
+              >
+                Test Fire Unsent Entries
+              </button>
+            </div>
+            <div id="testFireFeedback" class="hidden p-3 rounded-xl border text-xs font-semibold"></div>
+          </div>
+
+          <!-- Status Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="p-4 rounded-2xl border border-slate-200 bg-white">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">IndexedDB Storage</p>
+              <p id="idbStatusLabel" class="text-sm font-extrabold text-emerald-700 mt-1">Active (0 entries)</p>
+              <p class="text-xs text-slate-500 mt-1">Persists check-ins, team logs, signatures &amp; settings beyond 5MB.</p>
+            </div>
+            <div class="p-4 rounded-2xl border border-slate-200 bg-white">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Email Pacing (1:30 PM)</p>
+              <p class="text-sm font-extrabold text-micoNavy mt-1">1 Email / 6 Seconds</p>
+              <p class="text-xs text-slate-500 mt-1">Batch-safe 5-minute GAS trigger avoids timeouts &amp; spam throttling.</p>
+            </div>
+            <div class="p-4 rounded-2xl border border-slate-200 bg-white">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Stealth Controls</p>
+              <p class="text-sm font-extrabold text-micoNavy mt-1">2× Team • 3× Admin</p>
+              <p class="text-xs text-slate-500 mt-1">Double-tap header checkbox for Team Mode; triple-tap title for Console.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== TAB 2: OFFICIAL SIGNATORIES (HOD & SEMINAR CHAIRPERSON) ===== -->
+        <section id="tabPanel-officials" class="hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-micoNavy">Official Certificate Signatories</h3>
+              <p class="text-xs text-slate-500">
+                Saved permanently in IndexedDB <strong>and</strong> backed up to the Google Sheet <code class="bg-slate-100 px-1 rounded">Config</code> tab so GAS always inserts them on emails even if this tablet is wiped.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="restoreOfficialBtn" type="button" onclick="restoreOfficialSignaturesFromSheet(true)" class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition active:scale-95">
+                Restore from Sheet
+              </button>
+              <button id="saveOfficialBtn" type="button" onclick="saveAndSyncOfficialSignatures()" class="px-4 py-2 rounded-xl bg-micoNavy hover:bg-micoRoyal text-white text-xs font-bold transition active:scale-95">
+                Save &amp; Backup to Sheet
+              </button>
+            </div>
+          </div>
+
+          <p id="officialSigFeedback" class="hidden text-xs font-semibold px-3.5 py-2.5 rounded-xl border"></p>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Signatory 1: H.O.D — Mrs. Sandy Shaw -->
+            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-sm font-extrabold text-micoNavy">Mrs. Sandy Shaw</p>
+                  <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">H.O.D of Computer Science Dept.</p>
+                </div>
+                <button type="button" onclick="clearOfficialPad('hod')" class="text-xs font-bold text-rose-600 hover:text-rose-700 px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200">
+                  Clear
+                </button>
+              </div>
+              <div id="hodPadContainer" class="relative w-full h-40 bg-white border-2 border-slate-200 rounded-xl overflow-hidden">
+                <div class="pointer-events-none absolute inset-x-5 bottom-6 border-b border-dashed border-slate-300"></div>
+                <div id="hodPadPlaceholder" class="pointer-events-none absolute inset-0 flex items-center justify-center text-slate-400 text-xs font-medium">
+                  Sign here (Mrs. Sandy Shaw)
+                </div>
+                <canvas id="hodSigCanvas" class="sig-canvas"></canvas>
+              </div>
+              <p id="hodSavedBadge" class="text-[11px] font-semibold text-slate-400">Not captured yet</p>
+            </div>
+
+            <!-- Signatory 2: Seminar Chairperson — Jamareo Crumbie -->
+            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-sm font-extrabold text-micoNavy">Jamareo Crumbie</p>
+                  <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">Seminar Chairperson</p>
+                </div>
+                <button type="button" onclick="clearOfficialPad('chair')" class="text-xs font-bold text-rose-600 hover:text-rose-700 px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200">
+                  Clear
+                </button>
+              </div>
+              <div id="chairPadContainer" class="relative w-full h-40 bg-white border-2 border-slate-200 rounded-xl overflow-hidden">
+                <div class="pointer-events-none absolute inset-x-5 bottom-6 border-b border-dashed border-slate-300"></div>
+                <div id="chairPadPlaceholder" class="pointer-events-none absolute inset-0 flex items-center justify-center text-slate-400 text-xs font-medium">
+                  Sign here (Jamareo Crumbie)
+                </div>
+                <canvas id="chairSigCanvas" class="sig-canvas"></canvas>
+              </div>
+              <p id="chairSavedBadge" class="text-[11px] font-semibold text-slate-400">Not captured yet</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== TAB 3: PARTICIPANTS CHECK-IN REGISTER ===== -->
+        <section id="tabPanel-queue" class="hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-micoNavy">Participants Check-In Register</h3>
+              <p class="text-xs text-slate-500">Stored safely in IndexedDB first, then synced to Google Sheets. Signatures are privacy-masked on screen by default.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="sigPrivacyBtn" type="button" onclick="toggleSigPrivacy()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-bold transition">
+                Signatures: Masked
+              </button>
+              <button type="button" onclick="exportRegisterPDF('participants', this)" class="px-3.5 py-2 rounded-xl bg-micoNavy hover:bg-micoRoyal text-white text-xs font-bold transition active:scale-95">
+                Download PDF List
+              </button>
+              <button type="button" onclick="flushSyncQueue(true)" class="px-3.5 py-2 rounded-xl bg-micoBlue hover:bg-micoRoyal text-white text-xs font-bold transition active:scale-95">
+                Sync Pending
+              </button>
+              <button type="button" onclick="exportCsvBackup()" class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition active:scale-95">
+                CSV Backup
+              </button>
+              <button id="clearQueueBtn" type="button" onclick="requestClearQueue()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">
+                Clear All
+              </button>
+            </div>
+          </div>
+
+          <div id="clearConfirmBar" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-2 text-xs">
+            <span class="font-semibold text-rose-800">Erase all local IndexedDB participant &amp; team entries on this tablet? (Google Sheet data is unaffected.)</span>
+            <div class="flex gap-2 shrink-0">
+              <button type="button" onclick="cancelClearQueue()" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 font-bold text-slate-700">Cancel</button>
+              <button type="button" onclick="confirmClearQueue()" class="px-3 py-1.5 rounded-lg bg-rose-600 font-bold text-white">Yes, Clear</button>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-500 uppercase border-b border-slate-200">
+                <tr>
+                  <th class="px-3.5 py-2.5 font-bold">Participant &amp; Time</th>
+                  <th class="px-3.5 py-2.5 font-bold">Signature</th>
+                  <th class="px-3.5 py-2.5 font-bold">Status</th>
+                  <th class="px-3.5 py-2.5 font-bold text-right">Certificate</th>
+                </tr>
+              </thead>
+              <tbody id="queueTableBody" class="divide-y divide-slate-100 bg-white">
+                <tr>
+                  <td colspan="4" class="px-4 py-8 text-center text-slate-400">No participant check-ins recorded yet on this device.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ===== TAB 4: SEMINAR TEAM ATTENDANCE REGISTER ===== -->
+        <section id="tabPanel-team" class="hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-micoNavy">Seminar Team Attendance Register</h3>
+              <p class="text-xs text-slate-500">Entries recorded while <strong>Team Mode</strong> (double-tap header checkbox) is active. Export as PDF with signatures &amp; timestamps for attendance documentation.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="exportRegisterPDF('team', this)" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition active:scale-95">
+                Download Team PDF Register
+              </button>
+              <button type="button" onclick="flushSyncQueue(true)" class="px-3.5 py-2 rounded-xl bg-micoBlue hover:bg-micoRoyal text-white text-xs font-bold transition active:scale-95">
+                Sync Pending
+              </button>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-emerald-200 overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-emerald-50/80 text-emerald-900 uppercase border-b border-emerald-200">
+                <tr>
+                  <th class="px-3.5 py-2.5 font-bold">Team Member</th>
+                  <th class="px-3.5 py-2.5 font-bold">Signed Timestamp</th>
+                  <th class="px-3.5 py-2.5 font-bold">Signature</th>
+                  <th class="px-3.5 py-2.5 font-bold text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody id="teamTableBody" class="divide-y divide-slate-100 bg-white">
+                <tr>
+                  <td colspan="4" class="px-4 py-8 text-center text-slate-400">No seminar team members recorded yet. Double-tap the header checkbox to enable Team Mode.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ===== TAB 5: LIVE CERTIFICATE OF PARTICIPATION PREVIEW (AABB FIT-GUARANTEED) ===== -->
+        <section id="tabPanel-certificate" class="hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-micoNavy">Certificate of Participation Preview (1:1 GAS PDF Match)</h3>
+              <p class="text-xs text-slate-500">AABB-fitted to stay 100% on screen. Signatures are raised cleanly above the blue border to match the GAS PDF export 1:1.</p>
+            </div>
+            <button type="button" onclick="downloadCertificatePDF(this)" class="px-4 py-2 rounded-xl bg-micoNavy hover:bg-micoRoyal text-white text-xs font-bold transition active:scale-95">
+              Download Full PDF
+            </button>
+          </div>
+
+          <!-- AABB Stage: Dynamically scaled so entire 1000x707 certificate fits inside visible container -->
+          <div id="certAABBStage" class="w-full rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden p-2">
+            <div id="printableCertificate" class="relative w-[1000px] h-[707px] bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden shrink-0 origin-center">
+
+              <!-- Diagonal Tech Geometric Corners (Tucked neatly into corners so zero text overlap) -->
+              <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1000 707" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="blueGrad1" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#071636" />
+                    <stop offset="55%" stop-color="#0D3B8E" />
+                    <stop offset="100%" stop-color="#00A6FF" />
+                  </linearGradient>
+                  <linearGradient id="cyanAccent" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#00C2FF" />
+                    <stop offset="100%" stop-color="#0062D6" />
+                  </linearGradient>
+                </defs>
+
+                <!-- Subtle diagonal background sheen -->
+                <polygon points="0,0 1000,0 1000,707 0,707" fill="#ffffff" />
+                <polygon points="0,300 420,0 560,0 0,440" fill="#EFF6FF" opacity="0.6" />
+                <polygon points="460,707 1000,260 1000,390 600,707" fill="#EFF6FF" opacity="0.6" />
+
+                <!-- Outer Navy/Cyan Double Frame -->
+                <rect x="16" y="16" width="968" height="675" fill="none" stroke="#0D3B8E" stroke-width="3" />
+                <rect x="24" y="24" width="952" height="659" fill="none" stroke="#00A6FF" stroke-width="1.2" />
+
+                <!-- Top-Left Ribbon -->
+                <polygon points="0,0 245,0 0,215" fill="url(#blueGrad1)" />
+                <polygon points="155,0 210,0 0,185 0,138" fill="url(#cyanAccent)" opacity="0.92" />
+                <polygon points="222,0 240,0 0,210 0,194" fill="#071636" />
+
+                <!-- Bottom-Right Ribbon (Tucked into corner so Chairperson block is 100% clear) -->
+                <polygon points="1000,707 805,707 1000,520" fill="url(#blueGrad1)" />
+                <polygon points="875,707 825,707 1000,540 1000,588" fill="url(#cyanAccent)" opacity="0.92" />
+                <polygon points="815,707 798,707 1000,515 1000,530" fill="#071636" />
+
+                <!-- Circuit Accents (Bottom-Left) -->
+                <polyline points="24,642 95,642 115,622" fill="none" stroke="#0D3B8E" stroke-width="2" />
+                <circle cx="117" cy="620" r="4" fill="#00A6FF" stroke="#0D3B8E" stroke-width="1.5" />
+                <polyline points="24,660 112,660" fill="none" stroke="#00A6FF" stroke-width="1.5" />
+                <circle cx="115" cy="660" r="3" fill="#0D3B8E" />
+              </svg>
+
+              <!-- Top-Left: The Mico University College Official Logo -->
+              <div class="absolute top-7 left-8 z-20 w-24 h-24 rounded-full bg-white/95 shadow-sm border border-slate-200 p-1.5 flex items-center justify-center">
+                <img
+                  id="certMicoLogo"
+                  src="https://www.eduopinions.com/wp-content/uploads/2024/03/The-Mico-University-College.png"
+                  alt="The Mico University College Logo"
+                  onerror="this.onerror=null; this.src='https://placehold.co/96x96/071636/F3D060?text=MICO';"
+                  class="w-full h-full object-contain"
+                />
+              </div>
+
+              <!-- Top-Right: Updated Department Emblem Logo (Slightly smaller than University logo) -->
+              <div class="absolute top-9 right-9 z-20 w-[76px] h-[76px] rounded-xl bg-white/95 shadow-sm border border-slate-200 p-1.5 flex items-center justify-center">
+                <img
+                  id="certDeptLogo"
+                  src="https://github.com/Cleo876/graphic-portfolio/blob/main/content/Department%20Emblem.png?raw=true"
+                  alt="Department Emblem Logo"
+                  onerror="this.onerror=null; this.src='https://placehold.co/76x76/0D3B8E/FFFFFF?text=CS';"
+                  class="w-full h-full object-contain"
+                />
+              </div>
+
+              <!-- Certificate Inner Content: Raised cleanly above the bottom blue border (pb-[76px]) -->
+              <div class="relative z-10 h-full flex flex-col items-center justify-between px-20 pt-8 pb-[76px] text-center">
+                <!-- Top Institution Header -->
+                <div class="w-full flex flex-col items-center px-24">
+                  <p class="font-gothic text-[40px] text-slate-900 tracking-wide leading-tight">The Mico University College</p>
+                  <p class="text-[13px] font-bold tracking-[0.22em] text-slate-800 uppercase mt-0.5">Department of Computer Science</p>
+                </div>
+
+                <!-- Title & Awarded To -->
+                <div class="my-auto w-full flex flex-col items-center -mt-2">
+                  <h2 class="font-certTitle text-[42px] font-bold text-slate-900 tracking-wider leading-none">CERTIFICATE</h2>
+                  <p class="font-certTitle text-[19px] font-semibold text-slate-800 tracking-[0.18em] mt-1">OF PARTICIPATION</p>
+                  <div class="w-48 h-1 rounded-full bg-gradient-to-r from-micoBlue via-micoCyan to-micoBlue my-2"></div>
+                  <p class="text-[12px] font-bold tracking-[0.2em] text-slate-600 uppercase">Awarded To</p>
+
+                  <!-- Highly Legible Participant Name -->
+                  <div class="w-[72%] border-b-2 border-slate-800 mt-2 pb-1">
+                    <p id="certPreviewName" class="font-certName text-[34px] font-bold text-micoNavy tracking-wide truncate">
+                      Jordan Campbell
+                    </p>
+                  </div>
+
+                  <!-- Body Copy matching Seminar Theme -->
+                  <p class="text-[13.5px] text-slate-700 max-w-2xl leading-relaxed mt-2.5">
+                    For actively participating in the <strong class="text-slate-900">ICT Professional Seminar 2026</strong> entitled<br />
+                    <strong class="text-micoNavy">“Navigating Cybersecurity Risks, Professional Responsibility, and Ethical Decision-Making in the Age of GenAI.”</strong>
+                  </p>
+
+                  <p class="text-[11.5px] font-extrabold tracking-[0.14em] text-slate-900 uppercase mt-2">
+                    Given this 1st day of December 2026
+                  </p>
+                </div>
+
+                <!-- Bottom 3-Column Signature Block: Raised cleanly above the blue double border -->
+                <div id="certSignaturesRow" class="w-[82%] mx-auto grid grid-cols-3 gap-6 items-end">
+                  <!-- Left: H.O.D of Computer Science Dept. — Mrs. Sandy Shaw -->
+                  <div class="flex flex-col items-center bg-white/95 rounded-lg px-2 py-1">
+                    <div class="h-11 w-full flex items-end justify-center overflow-visible">
+                      <img id="certPreviewHodSig" src="" alt="Mrs. Sandy Shaw Signature" class="hidden max-h-14 max-w-full object-contain -mb-1" />
+                      <span id="certPreviewHodPlaceholder" class="text-[10.5px] italic text-slate-400 pb-1">(H.O.D Signature)</span>
+                    </div>
+                    <div class="w-full border-t-[1.5px] border-slate-800 pt-1">
+                      <p class="text-[11px] font-extrabold text-micoNavy leading-tight">Mrs. Sandy Shaw</p>
+                      <p class="text-[8.5px] font-bold text-slate-700 uppercase leading-tight mt-0.5 whitespace-nowrap">H.O.D of Computer Science Dept.</p>
+                    </div>
+                  </div>
+
+                  <!-- Center: Participant Digital Signature -->
+                  <div class="flex flex-col items-center bg-white/95 rounded-lg px-2 py-1">
+                    <div class="h-11 w-full flex items-end justify-center overflow-visible">
+                      <img id="certPreviewSig" src="" alt="Participant Signature" class="hidden max-h-14 max-w-full object-contain -mb-1" />
+                      <span id="certPreviewSigPlaceholder" class="text-[10.5px] italic text-slate-400 pb-1">(Participant Signature)</span>
+                    </div>
+                    <div class="w-full border-t-[1.5px] border-slate-800 pt-1">
+                      <p class="text-[11px] font-extrabold text-micoRoyal leading-tight">Participant</p>
+                      <p class="text-[8.5px] font-bold text-slate-700 uppercase leading-tight mt-0.5 whitespace-nowrap">Self-Signed Verification</p>
+                    </div>
+                  </div>
+
+                  <!-- Right: Seminar Chairperson — Jamareo Crumbie -->
+                  <div class="flex flex-col items-center bg-white/95 rounded-lg px-2 py-1">
+                    <div class="h-11 w-full flex items-end justify-center overflow-visible">
+                      <img id="certPreviewChairSig" src="" alt="Jamareo Crumbie Signature" class="hidden max-h-14 max-w-full object-contain -mb-1" />
+                      <span id="certPreviewChairPlaceholder" class="text-[10.5px] italic text-slate-400 pb-1">(Chairperson Signature)</span>
+                    </div>
+                    <div class="w-full border-t-[1.5px] border-slate-800 pt-1">
+                      <p class="text-[11px] font-extrabold text-micoNavy leading-tight">Jamareo Crumbie</p>
+                      <p class="text-[8.5px] font-bold text-slate-700 uppercase leading-tight mt-0.5 whitespace-nowrap">Seminar Chairperson</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== TAB 6: COMPANION GOOGLE APPS SCRIPT (READY TO COPY) ===== -->
+        <section id="tabPanel-gascode" class="hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-micoNavy">Companion Google Apps Script (<code class="text-micoBlue">Code.gs</code>)</h3>
+              <p class="text-xs text-slate-500">Includes live permission handshake, chunk-safe HOD &amp; Chairperson signature storage in Sheets, Team tab logging, Test Fire (<code class="bg-slate-100 px-1 rounded">Test_Sent</code>), and 1:1 raised-signature PDF export.</p>
+            </div>
+            <button id="copyGasBtn" type="button" onclick="copyGasScript()" class="px-4 py-2 rounded-xl bg-micoNavy hover:bg-micoRoyal text-white text-xs font-bold transition active:scale-95">
+              Copy Code.gs
+            </button>
+          </div>
+          <pre id="gasCodeBlock" class="p-4 rounded-2xl bg-slate-900 text-blue-100 text-[11px] leading-relaxed overflow-x-auto max-h-[55dvh] font-mono"></pre>
+        </section>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       HIDDEN PRINT-READY ATTENDANCE / TEAM REGISTER PDF CONTAINER
+       ========================================================================= -->
+  <div id="printableRegister" class="hidden"></div>
+
+  <!-- =========================================================================
+       APPLICATION SCRIPT
+       ========================================================================= -->
+  <script>
+    /* ============================================================================
+       CONFIGURATION & CONSTANTS
+       ============================================================================ */
+    // Optional: Hardcode your deployed GAS Web App URL here once ready
+    const DEFAULT_GAS_URL = ""; // e.g. "https://script.google.com/macros/s/AKfycb.../exec"
+
+    const LOGO_URLS = {
+      MICO: 'https://www.eduopinions.com/wp-content/uploads/2024/03/The-Mico-University-College.png',
+      DEPT: 'https://github.com/Cleo876/graphic-portfolio/blob/main/content/Department%20Emblem.png?raw=true'
+    };
+
+    const LEGACY_STORAGE_KEYS = {
+      GAS_URL: 'mico_ict2026_gas_url',
+      QUEUE: 'mico_ict2026_checkin_queue'
+    };
+
+    // App State
+    let gasUrl = DEFAULT_GAS_URL;
+    let checkinQueue = [];
+    let officialSigs = { hod: '', chair: '' };
+    let isTeamMode = false;
+    let maskSignaturesInUI = true;
+    let isSyncing = false;
+    let successTimer = null;
+
+    // DOM References
+    const kioskHeader = document.getElementById('kioskHeader');
+    const fullNameInput = document.getElementById('fullName');
+    const emailInput = document.getElementById('email');
+    const sigSection = document.getElementById('sigSection');
+    const sigContainer = document.getElementById('sigContainer');
+    const sigCanvas = document.getElementById('signatureCanvas');
+    const sigPlaceholder = document.getElementById('sigPlaceholder');
+    const clearSigBtn = document.getElementById('clearSigBtn');
+    const submitBtn = document.getElementById('submitBtn');
+    const formErrorBanner = document.getElementById('formErrorBanner');
+    const formErrorText = document.getElementById('formErrorText');
+    const successOverlay = document.getElementById('successOverlay');
+    const successTitle = document.getElementById('successTitle');
+    const successNameLabel = document.getElementById('successNameLabel');
+    const successSubLabel = document.getElementById('successSubLabel');
+    const producerModal = document.getElementById('producerModal');
+
+    /* ============================================================================
+       INDEXEDDB PERSISTENCE LAYER (UNLIMITED STORAGE BEYOND 5MB)
+       ============================================================================ */
+    const IDB_NAME = 'MicoICT2026KioskDB';
+    const IDB_VERSION = 1;
+    let idbInstance = null;
+
+    function openKioskDB() {
+      return new Promise((resolve, reject) => {
+        if (idbInstance) return resolve(idbInstance);
+        const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('checkins')) {
+            db.createObjectStore('checkins', { keyPath: 'id' });
+          }
+          if (!db.objectStoreNames.contains('settings')) {
+            db.createObjectStore('settings', { keyPath: 'key' });
+          }
+        };
+        req.onsuccess = (e) => {
+          idbInstance = e.target.result;
+          resolve(idbInstance);
+        };
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function idbGetSetting(key, fallback = '') {
+      try {
+        const db = await openKioskDB();
+        return await new Promise((resolve) => {
+          const tx = db.transaction('settings', 'readonly');
+          const req = tx.objectStore('settings').get(key);
+          req.onsuccess = () => resolve(req.result ? req.result.value : fallback);
+          req.onerror = () => resolve(fallback);
+        });
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    async function idbSetSetting(key, value) {
+      const db = await openKioskDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('settings', 'readwrite');
+        tx.objectStore('settings').put({ key, value });
+        tx.oncomplete = () => resolve();
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function idbGetAllCheckins() {
+      try {
+        const db = await openKioskDB();
+        return await new Promise((resolve) => {
+          const tx = db.transaction('checkins', 'readonly');
+          const req = tx.objectStore('checkins').getAll();
+          req.onsuccess = () => {
+            const list = req.result || [];
+            list.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            resolve(list);
+          };
+          req.onerror = () => resolve([]);
+        });
+      } catch (e) {
+        return [];
+      }
+    }
+
+    async function idbPutCheckin(entry) {
+      const db = await openKioskDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('checkins', 'readwrite');
+        tx.objectStore('checkins').put(entry);
+        tx.oncomplete = () => resolve();
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function idbClearAllCheckins() {
+      const db = await openKioskDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('checkins', 'readwrite');
+        tx.objectStore('checkins').clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function migrateFromLegacyLocalStorage() {
+      try {
+        const legacyUrl = localStorage.getItem(LEGACY_STORAGE_KEYS.GAS_URL);
+        if (legacyUrl) {
+          await idbSetSetting('gasUrl', legacyUrl);
+          localStorage.removeItem(LEGACY_STORAGE_KEYS.GAS_URL);
+        }
+        const legacyQueueRaw = localStorage.getItem(LEGACY_STORAGE_KEYS.QUEUE);
+        if (legacyQueueRaw) {
+          const parsed = JSON.parse(legacyQueueRaw);
+          if (Array.isArray(parsed)) {
+            for (const item of parsed) {
+              if (item && item.id) await idbPutCheckin(item);
+            }
+          }
+          localStorage.removeItem(LEGACY_STORAGE_KEYS.QUEUE);
+        }
+      } catch (e) {
+        console.warn('Legacy migration skipped:', e);
+      }
+    }
+
+    /* ============================================================================
+       STEALTH TRIGGERS
+       - Triple-Tap Brand Title or Status Dot -> Producer Control Panel
+       - Double-Tap Subtle Header Checkbox -> Team Registration Mode
+       ============================================================================ */
+    function attachTripleTap(element, callback) {
+      let taps = 0;
+      let timer = null;
+      element.addEventListener('click', () => {
+        taps++;
+        if (timer) clearTimeout(timer);
+        if (taps >= 3) {
+          taps = 0;
+          callback();
+        } else {
+          timer = setTimeout(() => { taps = 0; }, 550);
+        }
+      });
+    }
+
+    attachTripleTap(document.getElementById('stealthBrandTrigger'), () => openProducerModal('setup'));
+    attachTripleTap(document.getElementById('stealthDotTrigger'), () => openProducerModal('setup'));
+
+    function attachDoubleTap(element, callback) {
+      let taps = 0;
+      let timer = null;
+      element.addEventListener('click', () => {
+        taps++;
+        if (timer) clearTimeout(timer);
+        if (taps >= 2) {
+          taps = 0;
+          callback();
+        } else {
+          timer = setTimeout(() => { taps = 0; }, 420);
+        }
+      });
+    }
+
+    function toggleTeamMode() {
+      isTeamMode = !isTeamMode;
+      const trigger = document.getElementById('teamModeTrigger');
+      const box = document.getElementById('teamModeBox');
+      const checkIcon = document.getElementById('teamModeCheckIcon');
+      const indicator = document.getElementById('teamModeIndicator');
+      const submitBtnLabel = document.getElementById('submitBtnLabel');
+
+      trigger.setAttribute('aria-pressed', String(isTeamMode));
+
+      if (isTeamMode) {
+        trigger.classList.remove('opacity-30');
+        trigger.classList.add('opacity-100');
+        box.className = 'w-4 h-4 rounded border border-emerald-300 bg-emerald-400 flex items-center justify-center transition shadow-sm';
+        checkIcon.classList.remove('hidden');
+        indicator.classList.remove('hidden');
+        indicator.classList.add('inline-flex');
+        kioskHeader.classList.remove('border-micoGold');
+        kioskHeader.classList.add('border-emerald-400');
+        submitBtnLabel.textContent = 'Submit Team Check-In';
+      } else {
+        trigger.classList.add('opacity-30');
+        trigger.classList.remove('opacity-100');
+        box.className = 'w-4 h-4 rounded border border-white/50 flex items-center justify-center transition';
+        checkIcon.classList.add('hidden');
+        indicator.classList.add('hidden');
+        indicator.classList.remove('inline-flex');
+        kioskHeader.classList.add('border-micoGold');
+        kioskHeader.classList.remove('border-emerald-400');
+        submitBtnLabel.textContent = 'Submit Check-In';
+      }
+      requestAnimationFrame(enforceAABBFit);
+    }
+
+    attachDoubleTap(document.getElementById('teamModeTrigger'), toggleTeamMode);
+    attachDoubleTap(document.getElementById('teamModeIndicator'), toggleTeamMode);
+
+    /* ============================================================================
+       REUSABLE SMOOTH HIGH-DPI SIGNATURE PAD CONTROLLER
+       ============================================================================ */
+    class SignaturePadController {
+      constructor(canvas, container, placeholder, options = {}) {
+        this.canvas = canvas;
+        this.container = container;
+        this.placeholder = placeholder;
+        this.onChange = options.onChange || null;
+        this.ctx = canvas.getContext('2d');
+        this.isDrawing = false;
+        this.strokes = [];
+        this.currentStroke = [];
+        this.hasSignature = false;
+        this.loadedImageDataUrl = '';
+        this.bindEvents();
+      }
+
+      getPoint(e) {
+        const rect = this.canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: (clientX - rect.left) / (rect.width || 1),
+          y: (clientY - rect.top) / (rect.height || 1)
+        };
+      }
+
+      resizeAndRedraw() {
+        const rect = this.container.getBoundingClientRect();
+        if (rect.width < 10 || rect.height < 10) return;
+        const dpr = Math.max(window.devicePixelRatio || 1, 2);
+        this.canvas.width = Math.floor(rect.width * dpr);
+        this.canvas.height = Math.floor(rect.height * dpr);
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        this.ctx.lineCap = 'round';
+        this.ctx.lineJoin = 'round';
+        this.ctx.strokeStyle = '#071636';
+        this.ctx.lineWidth = 2.8;
+        this.redrawAll();
+      }
+
+      redrawAll() {
+        const rect = this.container.getBoundingClientRect();
+        this.ctx.clearRect(0, 0, rect.width, rect.height);
+
+        if (this.loadedImageDataUrl && this.strokes.length === 0) {
+          const img = new Image();
+          img.onload = () => {
+            this.ctx.clearRect(0, 0, rect.width, rect.height);
+            const scale = Math.min(rect.width / img.width, rect.height / img.height);
+            const w = img.width * scale;
+            const h = img.height * scale;
+            this.ctx.drawImage(img, (rect.width - w) / 2, (rect.height - h) / 2, w, h);
+          };
+          img.src = this.loadedImageDataUrl;
+          return;
+        }
+
+        for (const stroke of this.strokes) {
+          this.drawStroke(stroke, rect.width, rect.height);
+        }
+      }
+
+      drawStroke(stroke, w, h) {
+        if (!stroke || stroke.length === 0) return;
+        this.ctx.beginPath();
+        const p0 = { x: stroke[0].x * w, y: stroke[0].y * h };
+        if (stroke.length === 1) {
+          this.ctx.fillStyle = '#071636';
+          this.ctx.arc(p0.x, p0.y, 1.8, 0, Math.PI * 2);
+          this.ctx.fill();
+          return;
+        }
+        this.ctx.moveTo(p0.x, p0.y);
+        for (let i = 1; i < stroke.length; i++) {
+          const prev = { x: stroke[i - 1].x * w, y: stroke[i - 1].y * h };
+          const curr = { x: stroke[i].x * w, y: stroke[i].y * h };
+          const midX = (prev.x + curr.x) / 2;
+          const midY = (prev.y + curr.y) / 2;
+          this.ctx.quadraticCurveTo(prev.x, prev.y, midX, midY);
+        }
+        const last = stroke[stroke.length - 1];
+        this.ctx.lineTo(last.x * w, last.y * h);
+        this.ctx.stroke();
+      }
+
+      start(e) {
+        if (e.cancelable) e.preventDefault();
+        if (document.activeElement && (document.activeElement === fullNameInput || document.activeElement === emailInput)) {
+          document.activeElement.blur();
+        }
+        this.loadedImageDataUrl = '';
+        this.isDrawing = true;
+        const pt = this.getPoint(e);
+        this.currentStroke = [pt];
+        this.strokes.push(this.currentStroke);
+        this.hasSignature = true;
+        if (this.placeholder) this.placeholder.style.opacity = '0';
+        const rect = this.container.getBoundingClientRect();
+        this.drawStroke(this.currentStroke, rect.width, rect.height);
+        if (this.onChange) this.onChange(true);
+      }
+
+      move(e) {
+        if (!this.isDrawing) return;
+        if (e.cancelable) e.preventDefault();
+        const pt = this.getPoint(e);
+        this.currentStroke.push(pt);
+        this.redrawAll();
+      }
+
+      end() {
+        if (!this.isDrawing) return;
+        this.isDrawing = false;
+        this.currentStroke = [];
+      }
+
+      clear() {
+        this.strokes = [];
+        this.currentStroke = [];
+        this.loadedImageDataUrl = '';
+        this.hasSignature = false;
+        const rect = this.container.getBoundingClientRect();
+        this.ctx.clearRect(0, 0, rect.width, rect.height);
+        if (this.placeholder) this.placeholder.style.opacity = '1';
+        if (this.onChange) this.onChange(false);
+      }
+
+      loadDataUrl(dataUrl) {
+        this.strokes = [];
+        this.loadedImageDataUrl = dataUrl || '';
+        this.hasSignature = !!dataUrl;
+        if (this.placeholder) this.placeholder.style.opacity = dataUrl ? '0' : '1';
+        this.resizeAndRedraw();
+      }
+
+      toDataURL() {
+        if (!this.hasSignature) return '';
+        if (this.loadedImageDataUrl && this.strokes.length === 0) return this.loadedImageDataUrl;
+        return this.canvas.toDataURL('image/png');
+      }
+
+      bindEvents() {
+        this.canvas.addEventListener('pointerdown', (e) => {
+          if (this.canvas.setPointerCapture) this.canvas.setPointerCapture(e.pointerId);
+          this.start(e);
+        });
+        this.canvas.addEventListener('pointermove', (e) => this.move(e));
+        this.canvas.addEventListener('pointerup', () => this.end());
+        this.canvas.addEventListener('pointercancel', () => this.end());
+        this.canvas.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+        this.canvas.addEventListener('touchmove', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+      }
+    }
+
+    // Instantiate Main Kiosk Signature Pad & Official Signatory Pads
+    const mainSigPad = new SignaturePadController(sigCanvas, sigContainer, sigPlaceholder, {
+      onChange: (hasSig) => {
+        if (hasSig) {
+          clearSigBtn.classList.remove('hidden');
+          sigContainer.classList.remove('border-rose-400');
+          sigContainer.classList.add('border-micoBlue/50');
+          hideFormError();
+        } else {
+          clearSigBtn.classList.add('hidden');
+          sigContainer.classList.remove('border-micoBlue/50');
+        }
+      }
+    });
+
+    const hodSigPad = new SignaturePadController(
+      document.getElementById('hodSigCanvas'),
+      document.getElementById('hodPadContainer'),
+      document.getElementById('hodPadPlaceholder')
+    );
+
+    const chairSigPad = new SignaturePadController(
+      document.getElementById('chairSigCanvas'),
+      document.getElementById('chairPadContainer'),
+      document.getElementById('chairPadPlaceholder')
+    );
+
+    clearSigBtn.addEventListener('click', () => mainSigPad.clear());
+
+    /* ============================================================================
+       AABB VIEWPORT CONTAINMENT SOLVER #1: MAIN KIOSK FORM (ZERO-SCROLL GUARANTEE)
+       ============================================================================ */
+    function isInsideViewportAABB(el, vp) {
+      const r = el.getBoundingClientRect();
+      return (
+        r.left >= vp.left - 1 &&
+        r.top >= vp.top - 1 &&
+        r.right <= vp.right + 1 &&
+        r.bottom <= vp.bottom + 1
+      );
+    }
+
+    function enforceAABBFit() {
+      const vpWidth = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+      const vpHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      const safeMargin = 8;
+      const vpAABB = {
+        left: 0,
+        top: 0,
+        right: vpWidth,
+        bottom: vpHeight - safeMargin
+      };
+
+      document.body.style.height = `${vpHeight}px`;
+
+      sigContainer.style.flex = '1 1 0%';
+      sigContainer.style.height = '';
+      sigContainer.style.maxHeight = '';
+      sigSection.style.flex = '1 1 0%';
+
+      const criticalElements = [
+        kioskHeader,
+        fullNameInput,
+        emailInput,
+        sigContainer,
+        submitBtn
+      ];
+      if (!formErrorBanner.classList.contains('hidden')) {
+        criticalElements.push(formErrorBanner);
+      }
+
+      for (let pass = 0; pass < 3; pass++) {
+        let maxOverflowY = 0;
+        for (const el of criticalElements) {
+          if (!isInsideViewportAABB(el, vpAABB)) {
+            const rect = el.getBoundingClientRect();
+            const overflowBottom = rect.bottom - vpAABB.bottom;
+            if (overflowBottom > maxOverflowY) {
+              maxOverflowY = overflowBottom;
+            }
+          }
+        }
+
+        if (maxOverflowY > 0.5) {
+          const currentSigHeight = sigContainer.getBoundingClientRect().height;
+          const minUsableSigHeight = 78;
+          const fittedHeight = Math.max(minUsableSigHeight, Math.floor(currentSigHeight - maxOverflowY - 2));
+          sigSection.style.flex = '0 0 auto';
+          sigContainer.style.flex = '0 0 auto';
+          sigContainer.style.height = `${fittedHeight}px`;
+          sigContainer.style.maxHeight = `${fittedHeight}px`;
+        } else {
+          break;
+        }
+      }
+
+      mainSigPad.resizeAndRedraw();
+    }
+
+    /* ============================================================================
+       AABB VIEWPORT CONTAINMENT SOLVER #2: CERTIFICATE PREVIEW (100% VISIBLE FIT)
+       ============================================================================ */
+    function enforceCertificateAABBFit() {
+      const panel = document.getElementById('tabPanel-certificate');
+      if (panel.classList.contains('hidden')) return;
+
+      const stage = document.getElementById('certAABBStage');
+      const cert = document.getElementById('printableCertificate');
+      const modalBody = document.getElementById('producerModalBody');
+
+      const CERT_W = 1000;
+      const CERT_H = 707;
+
+      const stageRect = stage.getBoundingClientRect();
+      const bodyRect = modalBody.getBoundingClientRect();
+
+      const availW = Math.max(260, stageRect.width - 16);
+      const availH = Math.max(200, (bodyRect.bottom - stageRect.top) - 24);
+
+      let scale = Math.min(availW / CERT_W, availH / CERT_H, 1);
+
+      stage.style.height = `${Math.ceil(CERT_H * scale) + 16}px`;
+      cert.style.transform = `scale(${scale})`;
+
+      const certRect = cert.getBoundingClientRect();
+      if (certRect.bottom > bodyRect.bottom - 6 || certRect.right > stageRect.right - 4) {
+        const overflowH = Math.max(0, certRect.bottom - (bodyRect.bottom - 8));
+        const adjustedH = Math.max(180, (CERT_H * scale) - overflowH);
+        scale = Math.min(scale, adjustedH / CERT_H);
+        stage.style.height = `${Math.ceil(CERT_H * scale) + 16}px`;
+        cert.style.transform = `scale(${scale})`;
+      }
+    }
+
+    function scheduleAABBFit() {
+      requestAnimationFrame(() => {
+        enforceAABBFit();
+        enforceCertificateAABBFit();
+      });
+    }
+
+    window.addEventListener('resize', scheduleAABBFit);
+    window.addEventListener('orientationchange', () => setTimeout(scheduleAABBFit, 150));
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', scheduleAABBFit);
+    }
+
+    /* ============================================================================
+       FAST-FLOW KEYBOARD NAVIGATION
+       ============================================================================ */
+    fullNameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        emailInput.focus();
+      }
+    });
+
+    emailInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        emailInput.blur();
+      }
+    });
+
+    /* ============================================================================
+       FORM VALIDATION, INDEXEDDB SAVE & INSTANT RESET
+       ============================================================================ */
+    function showFormError(msg) {
+      formErrorText.textContent = msg;
+      formErrorBanner.classList.remove('hidden');
+      scheduleAABBFit();
+    }
+
+    function hideFormError() {
+      if (!formErrorBanner.classList.contains('hidden')) {
+        formErrorBanner.classList.add('hidden');
+        scheduleAABBFit();
+      }
+    }
+
+    fullNameInput.addEventListener('input', hideFormError);
+    emailInput.addEventListener('input', hideFormError);
+
+    document.getElementById('checkinForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideFormError();
+
+      const name = fullNameInput.value.trim();
+      const email = emailInput.value.trim();
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+      if (name.length < 2) {
+        showFormError('Please enter your full name.');
+        fullNameInput.focus();
+        return;
+      }
+      if (!emailRegex.test(email)) {
+        showFormError('Please enter a valid email address.');
+        emailInput.focus();
+        return;
+      }
+      if (!mainSigPad.hasSignature) {
+        showFormError('Please sign in the signature box before submitting.');
+        sigContainer.classList.add('border-rose-400');
+        return;
+      }
+
+      const entry = {
+        id: 'MICO-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase(),
+        timestamp: new Date().toISOString(),
+        name,
+        email,
+        role: isTeamMode ? 'team' : 'participant',
+        signatureBase64: mainSigPad.toDataURL(),
+        status: 'pending'
+      };
+
+      await idbPutCheckin(entry);
+      checkinQueue.unshift(entry);
+      updateSyncUI();
+
+      showSuccessAndReset(name, entry.role);
+      flushSyncQueue(false);
+    });
+
+    function showSuccessAndReset(name, role) {
+      if (role === 'team') {
+        successTitle.textContent = 'Team Member Signed In!';
+        successSubLabel.textContent = 'Attendance timestamp & signature recorded in the Seminar Team Register.';
+      } else {
+        successTitle.textContent = 'Checked In!';
+        successSubLabel.textContent = 'Your Certificate of Participation will be emailed starting at 1:30 PM.';
+      }
+      successNameLabel.textContent = name;
+      successOverlay.classList.remove('hidden');
+
+      fullNameInput.value = '';
+      emailInput.value = '';
+      mainSigPad.clear();
+      hideFormError();
+
+      if (successTimer) clearTimeout(successTimer);
+      successTimer = setTimeout(dismissSuccessOverlay, 1200);
+    }
+
+    function dismissSuccessOverlay() {
+      if (successTimer) clearTimeout(successTimer);
+      successOverlay.classList.add('hidden');
+      scheduleAABBFit();
+      fullNameInput.focus();
+    }
+
+    successOverlay.addEventListener('click', dismissSuccessOverlay);
+
+    /* ============================================================================
+       BACKGROUND SYNC TO GOOGLE APPS SCRIPT
+       ============================================================================ */
+    async function flushSyncQueue(manualTrigger = false) {
+      if (!gasUrl || isSyncing) {
+        updateSyncUI();
+        return;
+      }
+
+      const pendingItems = checkinQueue.filter(item => item.status === 'pending' || item.status === 'error');
+      if (pendingItems.length === 0) {
+        updateSyncUI();
+        return;
+      }
+
+      isSyncing = true;
+      updateSyncUI();
+
+      for (const item of pendingItems) {
+        try {
+          await fetch(gasUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              id: item.id,
+              timestamp: item.timestamp,
+              name: item.name,
+              email: item.email,
+              role: item.role || 'participant',
+              signatureBase64: item.signatureBase64
+            })
+          });
+          item.status = 'synced';
+        } catch (err) {
+          item.status = 'error';
+          if (manualTrigger) console.error('GAS Sync error:', err);
+        }
+        await idbPutCheckin(item);
+      }
+
+      isSyncing = false;
+      updateSyncUI();
+    }
+
+    function updateSyncUI() {
+      const total = checkinQueue.length;
+      const participantsCount = checkinQueue.filter(i => (i.role || 'participant') !== 'team').length;
+      const teamCount = checkinQueue.filter(i => i.role === 'team').length;
+      const pending = checkinQueue.filter(i => i.status === 'pending' || i.status === 'error').length;
+      const dot = document.getElementById('syncDot');
+      const idbLabel = document.getElementById('idbStatusLabel');
+
+      document.getElementById('tabQueueCount').textContent = participantsCount;
+      document.getElementById('tabTeamCount').textContent = teamCount;
+      if (idbLabel) {
+        idbLabel.textContent = `Active (${total} ${total === 1 ? 'entry' : 'entries'})`;
+      }
+
+      if (!gasUrl) {
+        dot.className = 'block w-2 h-2 rounded-full bg-amber-400';
+      } else if (isSyncing) {
+        dot.className = 'block w-2 h-2 rounded-full bg-micoCyan animate-ping';
+      } else if (pending > 0) {
+        dot.className = 'block w-2 h-2 rounded-full bg-rose-400';
+      } else {
+        dot.className = 'block w-2 h-2 rounded-full bg-emerald-400';
+      }
+
+      renderQueueTable();
+      renderTeamTable();
+    }
+
+    /* ============================================================================
+       OFFICIAL SIGNATURES (INDEXEDDB + CLOUD SHEET BACKUP & RESTORE)
+       ============================================================================ */
+    function updateOfficialBadges() {
+      const hodBadge = document.getElementById('hodSavedBadge');
+      const chairBadge = document.getElementById('chairSavedBadge');
+
+      if (officialSigs.hod) {
+        hodBadge.textContent = '✓ Saved (IndexedDB + ready for Sheet backup)';
+        hodBadge.className = 'text-[11px] font-bold text-emerald-700';
+      } else {
+        hodBadge.textContent = 'Not captured yet';
+        hodBadge.className = 'text-[11px] font-semibold text-slate-400';
+      }
+
+      if (officialSigs.chair) {
+        chairBadge.textContent = '✓ Saved (IndexedDB + ready for Sheet backup)';
+        chairBadge.className = 'text-[11px] font-bold text-emerald-700';
+      } else {
+        chairBadge.textContent = 'Not captured yet';
+        chairBadge.className = 'text-[11px] font-semibold text-slate-400';
+      }
+    }
+
+    function clearOfficialPad(which) {
+      if (which === 'hod') {
+        hodSigPad.clear();
+        officialSigs.hod = '';
+      } else {
+        chairSigPad.clear();
+        officialSigs.chair = '';
+      }
+      updateOfficialBadges();
+      applyOfficialSigsToPreview();
+    }
+
+    function showOfficialFeedback(msg, type = 'success') {
+      const fb = document.getElementById('officialSigFeedback');
+      fb.textContent = msg;
+      fb.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-800', 'bg-amber-50', 'border-amber-200', 'text-amber-800', 'bg-rose-50', 'border-rose-200', 'text-rose-800');
+      if (type === 'success') {
+        fb.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+      } else if (type === 'warn') {
+        fb.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-800');
+      } else {
+        fb.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
+      }
+    }
+
+    async function saveAndSyncOfficialSignatures() {
+      const saveBtn = document.getElementById('saveOfficialBtn');
+      officialSigs.hod = hodSigPad.toDataURL();
+      officialSigs.chair = chairSigPad.toDataURL();
+
+      try {
+        await idbSetSetting('hodSignatureBase64', officialSigs.hod);
+        await idbSetSetting('chairSignatureBase64', officialSigs.chair);
+        updateOfficialBadges();
+        applyOfficialSigsToPreview();
+
+        if (!gasUrl) {
+          showOfficialFeedback('Saved locally to IndexedDB. Connect & verify your GAS Web App URL in Tab 1 to back them up to Google Sheets.', 'warn');
+          return;
+        }
+
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Backing up...';
+
+        const resp = await fetch(gasUrl, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'saveOfficialSignatures',
+            hodSignatureBase64: officialSigs.hod,
+            chairSignatureBase64: officialSigs.chair
+          })
+        });
+
+        const text = await resp.text();
+        let data = null;
+        try { data = JSON.parse(text); } catch (e) {}
+
+        if (data && data.status === 'ok') {
+          showOfficialFeedback('✓ Saved to IndexedDB AND verified backup in Google Sheets Config tab. Even if this tablet is wiped, GAS will automatically insert both signatures on every certificate!', 'success');
+        } else {
+          showOfficialFeedback('Saved to IndexedDB and transmitted to GAS. Re-deploy Code.gs (New Version) if you want live JSON backup confirmation.', 'warn');
+        }
+      } catch (err) {
+        // Fallback no-cors post if CORS blocked
+        try {
+          await fetch(gasUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'saveOfficialSignatures',
+              hodSignatureBase64: officialSigs.hod,
+              chairSignatureBase64: officialSigs.chair
+            })
+          });
+          showOfficialFeedback('Saved to IndexedDB and pushed to Google Sheets (opaque response). Verify in Tab 1 to confirm live CORS.', 'warn');
+        } catch (err2) {
+          showOfficialFeedback('Saved locally to IndexedDB, but could not reach Google Sheets: ' + err2.message, 'error');
+        }
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Save & Backup to Sheet';
+      }
+    }
+
+    async function restoreOfficialSignaturesFromSheet(showMessages = false) {
+      if (!gasUrl) {
+        if (showMessages) showOfficialFeedback('Enter and verify your GAS Web App URL in Tab 1 first to restore from Google Sheets.', 'warn');
+        return;
+      }
+      const btn = document.getElementById('restoreOfficialBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Restoring...';
+      }
+      try {
+        const sep = gasUrl.includes('?') ? '&' : '?';
+        const resp = await fetch(`${gasUrl}${sep}action=getOfficialSignatures&t=${Date.now()}`, {
+          method: 'GET',
+          redirect: 'follow'
+        });
+        const data = await resp.json();
+        if (data && data.status === 'ok') {
+          let restoredCount = 0;
+          if (data.hodSignatureBase64) {
+            officialSigs.hod = data.hodSignatureBase64;
+            await idbSetSetting('hodSignatureBase64', officialSigs.hod);
+            hodSigPad.loadDataUrl(officialSigs.hod);
+            restoredCount++;
+          }
+          if (data.chairSignatureBase64) {
+            officialSigs.chair = data.chairSignatureBase64;
+            await idbSetSetting('chairSignatureBase64', officialSigs.chair);
+            chairSigPad.loadDataUrl(officialSigs.chair);
+            restoredCount++;
+          }
+          updateOfficialBadges();
+          applyOfficialSigsToPreview();
+          if (showMessages) {
+            if (restoredCount > 0) {
+              showOfficialFeedback(`✓ Restored ${restoredCount} official signature(s) directly from your Google Sheet Config tab!`, 'success');
+            } else {
+              showOfficialFeedback('Connected to Google Sheet, but no official signatures are backed up in the Config tab yet.', 'warn');
+            }
+          }
+        }
+      } catch (err) {
+        if (showMessages) showOfficialFeedback('Could not restore from Google Sheet: ' + err.message, 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Restore from Sheet';
+        }
+      }
+    }
+
+    function applyOfficialSigsToPreview() {
+      const hodImg = document.getElementById('certPreviewHodSig');
+      const hodPh = document.getElementById('certPreviewHodPlaceholder');
+      if (officialSigs.hod) {
+        hodImg.src = officialSigs.hod;
+        hodImg.classList.remove('hidden');
+        hodPh.classList.add('hidden');
+      } else {
+        hodImg.classList.add('hidden');
+        hodPh.classList.remove('hidden');
+      }
+
+      const chairImg = document.getElementById('certPreviewChairSig');
+      const chairPh = document.getElementById('certPreviewChairPlaceholder');
+      if (officialSigs.chair) {
+        chairImg.src = officialSigs.chair;
+        chairImg.classList.remove('hidden');
+        chairPh.classList.add('hidden');
+      } else {
+        chairImg.classList.add('hidden');
+        chairPh.classList.remove('hidden');
+      }
+    }
+
+    /* ============================================================================
+       PRODUCER MODAL, LIVE GAS PERMISSION VERIFICATION & TEST FIRE
+       ============================================================================ */
+    function openProducerModal(tab = 'setup') {
+      producerModal.classList.remove('hidden');
+      document.getElementById('gasUrlInput').value = gasUrl;
+      renderQueueTable();
+      renderTeamTable();
+      applyOfficialSigsToPreview();
+      switchProducerTab(tab);
+    }
+
+    function closeProducerModal() {
+      producerModal.classList.add('hidden');
+      scheduleAABBFit();
+    }
+
+    document.getElementById('closeProducerBtn').addEventListener('click', closeProducerModal);
+    producerModal.addEventListener('click', (e) => {
+      if (e.target === producerModal) closeProducerModal();
+    });
+
+    function switchProducerTab(tabName) {
+      const tabs = ['setup', 'officials', 'queue', 'team', 'certificate', 'gascode'];
+      tabs.forEach(t => {
+        const btn = document.getElementById('tabBtn-' + t);
+        const panel = document.getElementById('tabPanel-' + t);
+        if (t === tabName) {
+          btn.classList.add('bg-white', 'text-micoNavy', 'border-micoBlue');
+          btn.classList.remove('text-slate-500', 'border-transparent');
+          panel.classList.remove('hidden');
+        } else {
+          btn.classList.remove('bg-white', 'text-micoNavy', 'border-micoBlue');
+          btn.classList.add('text-slate-500', 'border-transparent');
+          panel.classList.add('hidden');
+        }
+      });
+
+      if (tabName === 'officials') {
+        requestAnimationFrame(() => {
+          hodSigPad.loadDataUrl(officialSigs.hod);
+          chairSigPad.loadDataUrl(officialSigs.chair);
+          updateOfficialBadges();
+        });
+      }
+
+      if (tabName === 'certificate') {
+        const latestParticipant = checkinQueue.find(i => (i.role || 'participant') !== 'team') || checkinQueue[0];
+        if (latestParticipant) {
+          loadEntryIntoCertPreview(latestParticipant);
+        } else {
+          applyOfficialSigsToPreview();
+        }
+        requestAnimationFrame(enforceCertificateAABBFit);
+      }
+    }
+
+    function renderVerifyBox(state, title, detail) {
+      const box = document.getElementById('gasVerifyBox');
+      const badge = document.getElementById('gasVerifyBadge');
+      const titleEl = document.getElementById('gasVerifyTitle');
+      const detailEl = document.getElementById('gasVerifyDetail');
+
+      box.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'text-emerald-900', 'bg-rose-50', 'border-rose-300', 'text-rose-900', 'bg-blue-50', 'border-blue-200', 'text-blue-900', 'bg-amber-50', 'border-amber-200', 'text-amber-900');
+
+      if (state === 'approved') {
+        box.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-900');
+        badge.textContent = '✓ APPROVED';
+      } else if (state === 'denied') {
+        box.classList.add('bg-rose-50', 'border-rose-300', 'text-rose-900');
+        badge.textContent = '✕ DENIED';
+      } else if (state === 'checking') {
+        box.classList.add('bg-blue-50', 'border-blue-200', 'text-blue-900');
+        badge.textContent = '⏳ VERIFYING';
+      } else {
+        box.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-900');
+        badge.textContent = 'ℹ INFO';
+      }
+      titleEl.textContent = title;
+      detailEl.textContent = detail;
+    }
+
+    async function saveGasUrl() {
+      const val = document.getElementById('gasUrlInput').value.trim();
+      const saveBtn = document.getElementById('saveGasUrlBtn');
+      gasUrl = val;
+      await idbSetSetting('gasUrl', gasUrl);
+      updateSyncUI();
+
+      if (!gasUrl) {
+        renderVerifyBox('info', 'Local Offline Mode Active', 'No GAS Web App URL saved. Entries will still be stored safely in IndexedDB on this tablet.');
+        return;
+      }
+
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec(\?.*)?$/i.test(gasUrl)) {
+        renderVerifyBox('denied', 'Invalid GAS Web App URL Format', 'URL must start with https://script.google.com/macros/s/ and end with /exec (not /dev or editor link).');
+        return;
+      }
+
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Verifying...';
+      renderVerifyBox('checking', 'Testing Live GAS Permissions...', 'Contacting your deployed Google Apps Script Web App to verify read/write/email permissions.');
+
+      try {
+        const sep = gasUrl.includes('?') ? '&' : '?';
+        const resp = await fetch(`${gasUrl}${sep}action=ping&t=${Date.now()}`, {
+          method: 'GET',
+          redirect: 'follow'
+        });
+
+        if (!resp.ok) {
+          throw new Error(`HTTP ${resp.status} — Deployment may not allow public Web App access.`);
+        }
+
+        const text = await resp.text();
+        let data = null;
+        try {
+          data = JSON.parse(text);
+        } catch (parseErr) {
+          throw new Error('Received HTML instead of JSON. Make sure Web App is deployed with "Execute as: Me" and "Who has access: Anyone", and you deployed a NEW VERSION of the latest Code.gs.');
+        }
+
+        if (data && data.status === 'approved') {
+          const sigNote = (data.hasHodSig && data.hasChairSig)
+            ? 'Both HOD & Chairperson signatures backed up in Sheet.'
+            : 'Remember to save HOD & Chairperson signatures in Tab 2.';
+          renderVerifyBox(
+            'approved',
+            'Communication & Permissions Approved!',
+            `Connected to "${data.sheetName}". Pending participants: ${data.pendingCount} | Team logged: ${data.teamCount || 0} | Gmail daily quota left: ${data.remainingQuota}. ${sigNote}`
+          );
+          flushSyncQueue(true);
+          // Auto-restore official signatures if tablet is empty but Sheet has them
+          if (!officialSigs.hod && !officialSigs.chair && (data.hasHodSig || data.hasChairSig)) {
+            restoreOfficialSignaturesFromSheet(false);
+          }
+        } else {
+          renderVerifyBox('denied', 'GAS Permission Check Denied', data?.message || 'Unexpected response from Web App. Please re-deploy the latest Code.gs from Tab 6.');
+        }
+      } catch (err) {
+        renderVerifyBox(
+          'denied',
+          'Permission / Connection Denied',
+          `${err.message} — Fix: In Apps Script click Deploy → Manage Deployments → Edit → New Version → Execute as: Me → Who has access: Anyone.`
+        );
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Save & Verify';
+      }
+    }
+
+    async function triggerTestFire() {
+      const fb = document.getElementById('testFireFeedback');
+      const btn = document.getElementById('testFireBtn');
+      fb.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'text-emerald-900', 'bg-rose-50', 'border-rose-300', 'text-rose-900', 'bg-blue-50', 'border-blue-200', 'text-blue-900');
+
+      if (!gasUrl) {
+        fb.classList.add('bg-rose-50', 'border-rose-300', 'text-rose-900');
+        fb.textContent = 'Please enter and verify your GAS Web App URL above before running a Test Fire.';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Firing Test Batch...';
+      fb.classList.add('bg-blue-50', 'border-blue-200', 'text-blue-900');
+      fb.textContent = 'Sending test PDF certificates to unsent entries and tagging Column H as TEST_SENT...';
+
+      try {
+        const resp = await fetch(gasUrl, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'testFire' })
+        });
+        const text = await resp.text();
+        let data = null;
+        try { data = JSON.parse(text); } catch (e) {}
+
+        fb.classList.remove('bg-blue-50', 'border-blue-200', 'text-blue-900');
+        if (data && data.status === 'ok') {
+          fb.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-900');
+          fb.textContent = `✓ Test Fire Complete: ${data.message}`;
+        } else {
+          fb.classList.add('bg-rose-50', 'border-rose-300', 'text-rose-900');
+          fb.textContent = 'Test Fire returned an unexpected response. Ensure you deployed the latest Code.gs (New Version) with "Who has access: Anyone".';
+        }
+      } catch (err) {
+        fb.classList.remove('bg-blue-50', 'border-blue-200', 'text-blue-900');
+        fb.classList.add('bg-rose-50', 'border-rose-300', 'text-rose-900');
+        fb.textContent = 'Test Fire failed: ' + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Test Fire Unsent Entries';
+      }
+    }
+
+    /* ============================================================================
+       QUEUE TABLES, PRIVACY MASKING & PDF ATTENDANCE REGISTER EXPORTS
+       ============================================================================ */
+    function toggleSigPrivacy() {
+      maskSignaturesInUI = !maskSignaturesInUI;
+      const btn = document.getElementById('sigPrivacyBtn');
+      btn.textContent = maskSignaturesInUI ? 'Signatures: Masked' : 'Signatures: Visible';
+      renderQueueTable();
+      renderTeamTable();
+    }
+
+    function formatDisplayTime(isoString) {
+      try {
+        return new Date(isoString).toLocaleString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: true
+        });
+      } catch (e) {
+        return isoString;
+      }
+    }
+
+    function renderQueueTable() {
+      const tbody = document.getElementById('queueTableBody');
+      const participants = checkinQueue.filter(item => (item.role || 'participant') !== 'team');
+
+      if (participants.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="px-4 py-8 text-center text-slate-400">No participant check-ins recorded yet on this device.</td></tr>';
+        return;
+      }
+
+      const maskClass = maskSignaturesInUI ? 'sig-masked' : '';
+      tbody.innerHTML = participants.map((item) => {
+        const badge = item.status === 'synced'
+          ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">Synced</span>'
+          : item.status === 'error'
+            ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold text-[10px]">Retry</span>'
+            : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">Pending</span>';
+
+        return `
+          <tr class="hover:bg-slate-50/70">
+            <td class="px-3.5 py-2.5">
+              <div class="font-bold text-slate-900">${escapeHtml(item.name)}</div>
+              <div class="text-slate-500 text-[11px]">${escapeHtml(item.email)}</div>
+              <div class="text-slate-400 text-[10px] mt-0.5">${escapeHtml(formatDisplayTime(item.timestamp))}</div>
+            </td>
+            <td class="px-3.5 py-2.5">
+              <img src="${item.signatureBase64}" alt="Signature" class="h-8 max-w-[110px] object-contain bg-slate-50 border border-slate-200 rounded p-0.5 ${maskClass}" />
+            </td>
+            <td class="px-3.5 py-2.5">${badge}</td>
+            <td class="px-3.5 py-2.5 text-right">
+              <button type="button" onclick="previewQueueEntryById('${escapeHtml(item.id)}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-micoRoyal font-bold text-[11px] transition">
+                Preview
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderTeamTable() {
+      const tbody = document.getElementById('teamTableBody');
+      const teamMembers = checkinQueue.filter(item => item.role === 'team');
+
+      if (teamMembers.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="px-4 py-8 text-center text-slate-400">No seminar team members recorded yet. Double-tap the header checkbox to enable Team Mode.</td></tr>';
+        return;
+      }
+
+      const maskClass = maskSignaturesInUI ? 'sig-masked' : '';
+      tbody.innerHTML = teamMembers.map((item) => {
+        const badge = item.status === 'synced'
+          ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">Synced</span>'
+          : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">Pending</span>';
+
+        return `
+          <tr class="hover:bg-emerald-50/40">
+            <td class="px-3.5 py-2.5">
+              <div class="font-bold text-slate-900">${escapeHtml(item.name)}</div>
+              <div class="text-slate-500 text-[11px]">${escapeHtml(item.email)}</div>
+            </td>
+            <td class="px-3.5 py-2.5 font-semibold text-emerald-800 text-[11px]">
+              ${escapeHtml(formatDisplayTime(item.timestamp))}
+            </td>
+            <td class="px-3.5 py-2.5">
+              <img src="${item.signatureBase64}" alt="Team Signature" class="h-8 max-w-[110px] object-contain bg-slate-50 border border-slate-200 rounded p-0.5 ${maskClass}" />
+            </td>
+            <td class="px-3.5 py-2.5 text-right">${badge}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function previewQueueEntryById(id) {
+      const entry = checkinQueue.find(i => i.id === id);
+      if (!entry) return;
+      loadEntryIntoCertPreview(entry);
+      switchProducerTab('certificate');
+    }
+
+    function loadEntryIntoCertPreview(entry) {
+      document.getElementById('certPreviewName').textContent = entry.name;
+      const img = document.getElementById('certPreviewSig');
+      const ph = document.getElementById('certPreviewSigPlaceholder');
+      if (entry.signatureBase64) {
+        img.src = entry.signatureBase64;
+        img.classList.remove('hidden');
+        ph.classList.add('hidden');
+      } else {
+        img.classList.add('hidden');
+        ph.classList.remove('hidden');
+      }
+      applyOfficialSigsToPreview();
+    }
+
+    /**
+     * Direct Client-Side PDF Download for the Certificate of Participation
+     * Clones the certificate at full 1000x707 resolution offscreen so AABB preview scaling
+     * never shrinks or clips the exported 11in x 8.5in landscape PDF.
+     */
+    async function downloadCertificatePDF(btn) {
+      const originalText = btn ? btn.textContent : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Generating PDF...';
+      }
+
+      const wrapper = document.createElement('div');
+      wrapper.style.position = 'fixed';
+      wrapper.style.left = '-10000px';
+      wrapper.style.top = '0';
+      wrapper.style.width = '1000px';
+      wrapper.style.height = '707px';
+      wrapper.style.background = '#ffffff';
+      wrapper.style.zIndex = '-1';
+
+      try {
+        const source = document.getElementById('printableCertificate');
+        const clone = source.cloneNode(true);
+        clone.removeAttribute('id');
+        clone.style.transform = 'none';
+        clone.style.margin = '0';
+        clone.style.width = '1000px';
+        clone.style.height = '707px';
+        clone.style.borderRadius = '0';
+        clone.style.boxShadow = 'none';
+        wrapper.appendChild(clone);
+        document.body.appendChild(wrapper);
+
+        await new Promise(r => setTimeout(r, 120));
+
+        const canvas = await window.html2canvas(clone, {
+          scale: 2,
+          useCORS: true,
+          allowTaint: false,
+          backgroundColor: '#ffffff',
+          width: 1000,
+          height: 707
+        });
+
+        const imgData = canvas.toDataURL('image/png');
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({
+          orientation: 'landscape',
+          unit: 'in',
+          format: [11, 8.5]
+        });
+
+        pdf.addImage(imgData, 'PNG', 0, 0, 11, 8.5);
+        const nameSlug = (document.getElementById('certPreviewName').textContent || 'Participant')
+          .trim()
+          .replace(/[^a-zA-Z0-9]+/g, '_');
+        pdf.save(`Certificate_of_Participation_${nameSlug}.pdf`);
+      } catch (err) {
+        console.error('Certificate PDF export error:', err);
+      } finally {
+        if (wrapper.parentNode) wrapper.parentNode.removeChild(wrapper);
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = originalText;
+        }
+      }
+    }
+
+    /**
+     * Direct Client-Side Multi-Page PDF Download for Participants & Team Registers
+     * Preserves Mico header, logos, timestamps, and Base64 signatures without window.print().
+     */
+    async function exportRegisterPDF(mode, btn) {
+      const originalText = btn ? btn.textContent : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Generating PDF...';
+      }
+
+      const isTeam = mode === 'team';
+      const rows = checkinQueue
+        .filter(item => isTeam ? item.role === 'team' : (item.role || 'participant') !== 'team')
+        .slice()
+        .reverse(); // chronological order for official attendance sheet
+
+      const title = isTeam
+        ? 'ICT Professional Seminar 2026 — Seminar Team Attendance Register'
+        : 'ICT Professional Seminar 2026 — Official Participants Register';
+
+      const subtitle = isTeam
+        ? 'Verified Organizing Team Sign-In Sheet (Timestamps & Digital Signatures)'
+        : 'Verified Participant Check-In Documentation (Names, Emails, Timestamps & Digital Signatures)';
+
+      const tableRowsHtml = rows.length === 0
+        ? '<tr><td colspan="5" style="padding:18px;text-align:center;color:#64748b;">No entries recorded yet.</td></tr>'
+        : rows.map((r, i) => `
+            <tr style="border-bottom:1px solid #cbd5e1; background:${i % 2 === 1 ? '#f8fafc' : '#ffffff'};">
+              <td style="padding:8px 10px; font-weight:700; color:#334155;">${i + 1}</td>
+              <td style="padding:8px 10px; font-weight:700; color:#071636;">${escapeHtml(r.name)}</td>
+              <td style="padding:8px 10px; color:#334155;">${escapeHtml(r.email)}</td>
+              <td style="padding:8px 10px; color:#334155; font-size:11px; white-space:nowrap;">${escapeHtml(formatDisplayTime(r.timestamp))}</td>
+              <td style="padding:6px 10px; text-align:center;">
+                <img src="${r.signatureBase64}" alt="Signature" style="max-height:36px; max-width:130px; object-fit:contain; display:inline-block;" />
+              </td>
+            </tr>
+          `).join('');
+
+      const offscreen = document.createElement('div');
+      offscreen.style.position = 'fixed';
+      offscreen.style.left = '-10000px';
+      offscreen.style.top = '0';
+      offscreen.style.width = '880px';
+      offscreen.style.background = '#ffffff';
+      offscreen.style.padding = '28px';
+      offscreen.style.boxSizing = 'border-box';
+      offscreen.style.fontFamily = 'Inter, Arial, sans-serif';
+      offscreen.style.color = '#0f172a';
+
+      offscreen.innerHTML = `
+        <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:3px solid #071636; padding-bottom:12px; margin-bottom:14px;">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <img src="${LOGO_URLS.MICO}" crossorigin="anonymous" alt="Mico Logo" style="width:52px; height:52px; object-fit:contain;" />
+            <div>
+              <div style="font-size:11px; font-weight:800; color:#0D3B8E; letter-spacing:1.2px; text-transform:uppercase;">The Mico University College • Dept. of Computer Science</div>
+              <div style="font-size:17px; font-weight:800; color:#071636; margin-top:2px;">${title}</div>
+              <div style="font-size:11px; color:#475569; margin-top:2px;">${subtitle}</div>
+            </div>
+          </div>
+          <img src="${LOGO_URLS.DEPT}" crossorigin="anonymous" alt="Dept Logo" style="width:44px; height:44px; object-fit:contain;" />
+        </div>
+
+        <div style="display:flex; justify-content:space-between; font-size:11px; color:#475569; margin-bottom:12px; background:#f1f5f9; padding:8px 12px; border-radius:8px;">
+          <span><strong>Date:</strong> December 1, 2026</span>
+          <span><strong>Total Recorded:</strong> ${rows.length}</span>
+          <span><strong>Exported:</strong> ${escapeHtml(new Date().toLocaleString())}</span>
+        </div>
+
+        <table style="width:100%; border-collapse:collapse; font-size:12px;">
+          <thead>
+            <tr style="background:#071636; color:#ffffff; text-align:left;">
+              <th style="padding:9px 10px; width:36px;">#</th>
+              <th style="padding:9px 10px;">Full Name</th>
+              <th style="padding:9px 10px;">Email Address</th>
+              <th style="padding:9px 10px;">Signed Timestamp</th>
+              <th style="padding:9px 10px; text-align:center; width:150px;">Signature</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${tableRowsHtml}
+          </tbody>
+        </table>
+
+        <div style="margin-top:20px; font-size:10px; color:#64748b; border-top:1px solid #e2e8f0; padding-top:8px;">
+          Confidential Documentation — ICT Professional Seminar 2026. Captured digitally for official attendance verification and certificate issuance.
+        </div>
+      `;
+
+      document.body.appendChild(offscreen);
+
+      try {
+        await new Promise(r => setTimeout(r, 150));
+
+        const canvas = await window.html2canvas(offscreen, {
+          scale: 2,
+          useCORS: true,
+          allowTaint: false,
+          backgroundColor: '#ffffff'
+        });
+
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({
+          orientation: 'portrait',
+          unit: 'pt',
+          format: 'letter'
+        });
+
+        const pageW = pdf.internal.pageSize.getWidth();
+        const pageH = pdf.internal.pageSize.getHeight();
+        const margin = 24;
+        const usableW = pageW - margin * 2;
+        const usableH = pageH - margin * 2;
+
+        // Slice tall registers cleanly across multiple Letter pages
+        const pxPerPt = canvas.width / usableW;
+        const sliceHeightPx = Math.floor(usableH * pxPerPt);
+        let yOffsetPx = 0;
+        let pageIndex = 0;
+
+        while (yOffsetPx < canvas.height) {
+          const currentSliceH = Math.min(sliceHeightPx, canvas.height - yOffsetPx);
+          const pageCanvas = document.createElement('canvas');
+          pageCanvas.width = canvas.width;
+          pageCanvas.height = currentSliceH;
+          const pCtx = pageCanvas.getContext('2d');
+          pCtx.fillStyle = '#ffffff';
+          pCtx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
+          pCtx.drawImage(canvas, 0, yOffsetPx, canvas.width, currentSliceH, 0, 0, canvas.width, currentSliceH);
+
+          if (pageIndex > 0) pdf.addPage();
+          const renderH = currentSliceH / pxPerPt;
+          pdf.addImage(pageCanvas.toDataURL('image/png'), 'PNG', margin, margin, usableW, renderH);
+
+          yOffsetPx += currentSliceH;
+          pageIndex++;
+        }
+
+        const filePrefix = isTeam ? 'Mico_ICT2026_Team_Attendance_Register' : 'Mico_ICT2026_Participants_Register';
+        pdf.save(`${filePrefix}_${new Date().toISOString().slice(0, 10)}.pdf`);
+      } catch (err) {
+        console.error('Register PDF export error:', err);
+      } finally {
+        if (offscreen.parentNode) offscreen.parentNode.removeChild(offscreen);
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = originalText;
+        }
+      }
+    }
+
+    function requestClearQueue() {
+      document.getElementById('clearConfirmBar').classList.remove('hidden');
+    }
+    function cancelClearQueue() {
+      document.getElementById('clearConfirmBar').classList.add('hidden');
+    }
+    async function confirmClearQueue() {
+      await idbClearAllCheckins();
+      checkinQueue = [];
+      updateSyncUI();
+      cancelClearQueue();
+    }
+
+    function exportCsvBackup() {
+      if (checkinQueue.length === 0) return;
+      const headers = ['ID', 'Timestamp', 'Role', 'Full Name', 'Email', 'Sync Status'];
+      const rows = checkinQueue.map(i => [
+        i.id,
+        i.timestamp,
+        i.role || 'participant',
+        `"${(i.name || '').replace(/"/g, '""')}"`,
+        i.email,
+        i.status
+      ]);
+      const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Mico_ICT2026_CheckIns_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /* ============================================================================
+       COMPANION GOOGLE APPS SCRIPT (Code.gs)
+       - Live Permission Handshake (doGet ?action=ping)
+       - Chunk-Safe Cloud Backup & Restore for HOD & Chairperson Signatures (Config tab)
+       - Separate Team Sheet Logging (role === 'team')
+       - Test Fire Batch (Column H: Test_Sent)
+       - 1:1 Landscape PDF Certificate with Raised Signatures & Both Logos
+       - Automated 1:30 PM Paced Dispatch (1 email / 6 seconds, 35 per 5-min batch)
+       ============================================================================ */
+    const COMPANION_GAS_SCRIPT = `/**
+ * ============================================================================
+ * THE MICO UNIVERSITY COLLEGE — ICT PROFESSIONAL SEMINAR 2026
+ * Companion Google Apps Script (Code.gs)
+ * ============================================================================
+ * DEPLOYMENT STEPS:
+ * 1. Open your Google Sheet -> Extensions -> Apps Script -> Paste this code.
+ * 2. Run setup130PMTrigger() ONCE to authorize Gmail/Sheets/UrlFetch & arm 1:30 PM.
+ * 3. Click Deploy -> New deployment -> Web app:
+ *    - Execute as: Me
+ *    - Who has access: Anyone
+ * 4. Copy the /exec Web App URL into the Kiosk (Triple-Tap Title -> Tab 1 -> Save & Verify).
+ *    (Whenever you update Code.gs, deploy a NEW VERSION so changes go live.)
+ */
+
+const SHEET_NAME = 'CheckIns';
+const TEAM_SHEET_NAME = 'Team';
+const CONFIG_SHEET_NAME = 'Config';
+const MICO_LOGO_URL = 'https://www.eduopinions.com/wp-content/uploads/2024/03/The-Mico-University-College.png';
+const DEPT_LOGO_URL = 'https://github.com/Cleo876/graphic-portfolio/blob/main/content/Department%20Emblem.png?raw=true';
+const SEND_START_HOUR = 13;    // 1:30 PM
+const SEND_START_MINUTE = 30;
+const DELAY_MS = 6000;         // 6 seconds between emails (safe Gmail pacing)
+const MAX_PER_RUN = 35;        // Max 35 emails per 5-min batch (avoids 6-min timeout)
+const CELL_CHUNK_SIZE = 45000; // Safe split under Google Sheets 50,000-char cell limit
+
+function jsonResponse(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function getOrCreateCheckinsSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEET_NAME);
+    sheet.appendRow(['Timestamp', 'ID', 'Full_Name', 'Email', 'Role', 'Signature_Base64', 'Cert_Status', 'Test_Sent']);
+    sheet.setFrozenRows(1);
+  } else if (sheet.getLastColumn() < 8) {
+    sheet.getRange(1, 8).setValue('Test_Sent');
+  }
+  return sheet;
+}
+
+function getOrCreateTeamSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(TEAM_SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(TEAM_SHEET_NAME);
+    sheet.appendRow(['Timestamp', 'ID', 'Full_Name', 'Email', 'Signature_Base64', 'Cert_Status', 'Test_Sent']);
+    sheet.setFrozenRows(1);
+  } else if (sheet.getLastColumn() < 7) {
+    sheet.getRange(1, 6).setValue('Cert_Status');
+    sheet.getRange(1, 7).setValue('Test_Sent');
+  }
+  return sheet;
+}
+
+function getOrCreateConfigSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let cfg = ss.getSheetByName(CONFIG_SHEET_NAME);
+  if (!cfg) {
+    cfg = ss.insertSheet(CONFIG_SHEET_NAME);
+    cfg.appendRow(['Key', 'Chunk_1', 'Chunk_2', 'Chunk_3', 'Chunk_4']);
+    cfg.setFrozenRows(1);
+  }
+  return cfg;
+}
+
+function setConfigValue(key, value) {
+  const cfg = getOrCreateConfigSheet();
+  const str = String(value || '');
+  const chunks = [];
+  for (let i = 0; i < 4; i++) {
+    chunks.push(str.slice(i * CELL_CHUNK_SIZE, (i + 1) * CELL_CHUNK_SIZE));
+  }
+  const rows = cfg.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (rows[i][0] === key) {
+      cfg.getRange(i + 1, 2, 1, 4).setValues([chunks]);
+      return;
+    }
+  }
+  cfg.appendRow([key, chunks[0], chunks[1], chunks[2], chunks[3]]);
+}
+
+function getConfigValue(key) {
+  const cfg = getOrCreateConfigSheet();
+  const rows = cfg.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (rows[i][0] === key) {
+      return [rows[i][1], rows[i][2], rows[i][3], rows[i][4]].map(v => String(v || '')).join('');
+    }
+  }
+  return '';
+}
+
+/**
+ * 1. LIVE PERMISSION HANDSHAKE & SIGNATURE RESTORE (GET)
+ */
+function doGet(e) {
+  try {
+    const action = (e && e.parameter && e.parameter.action) ? e.parameter.action : 'ping';
+
+    if (action === 'getOfficialSignatures') {
+      return jsonResponse({
+        status: 'ok',
+        hodSignatureBase64: getConfigValue('HOD_SIG'),
+        chairSignatureBase64: getConfigValue('CHAIR_SIG')
+      });
+    }
+
+    const sheet = getOrCreateCheckinsSheet();
+    const teamSheet = getOrCreateTeamSheet();
+    const rows = sheet.getDataRange().getValues();
+    let pendingCount = 0;
+    for (let i = 1; i < rows.length; i++) {
+      if (rows[i][6] === 'PENDING' && rows[i][7] !== 'TEST_SENT') pendingCount++;
+    }
+
+    return jsonResponse({
+      status: 'approved',
+      sheetName: SpreadsheetApp.getActiveSpreadsheet().getName(),
+      pendingCount: pendingCount,
+      teamCount: Math.max(0, teamSheet.getLastRow() - 1),
+      remainingQuota: MailApp.getRemainingDailyQuota(),
+      hasHodSig: !!getConfigValue('HOD_SIG'),
+      hasChairSig: !!getConfigValue('CHAIR_SIG')
+    });
+  } catch (err) {
+    return jsonResponse({ status: 'denied', message: err.toString() });
+  }
+}
+
+/**
+ * 2. RECEIVE CHECK-INS, TEAM LOGS, OFFICIAL SIGNATURES & TEST FIRE (POST)
+ */
+function doPost(e) {
+  try {
+    const data = JSON.parse(e.postData.contents);
+
+    // A) Backup HOD & Chairperson Official Signatures to Config Sheet
+    if (data.action === 'saveOfficialSignatures') {
+      if (typeof data.hodSignatureBase64 === 'string') setConfigValue('HOD_SIG', data.hodSignatureBase64);
+      if (typeof data.chairSignatureBase64 === 'string') setConfigValue('CHAIR_SIG', data.chairSignatureBase64);
+      return jsonResponse({ status: 'ok', message: 'Official signatures backed up to Config sheet.' });
+    }
+
+    // B) Test Fire Unsent Entries (Marks Column H = TEST_SENT so 1:30 PM live batch skips them)
+    if (data.action === 'testFire') {
+      const result = runTestFireBatch();
+      return jsonResponse({ status: 'ok', sentCount: result.sent, message: result.message });
+    }
+
+    // C) Seminar Team Member Sign-In (Also queued for 1:30 PM Certificate of Participation)
+    if (data.role === 'team') {
+      const teamSheet = getOrCreateTeamSheet();
+      teamSheet.appendRow([
+        data.timestamp || new Date().toISOString(),
+        data.id || '',
+        data.name || '',
+        data.email || '',
+        data.signatureBase64 || '',
+        'PENDING',
+        ''
+      ]);
+      return jsonResponse({ status: 'ok', role: 'team' });
+    }
+
+    // D) Standard Participant Check-In
+    const sheet = getOrCreateCheckinsSheet();
+    sheet.appendRow([
+      data.timestamp || new Date().toISOString(),
+      data.id || '',
+      data.name || '',
+      data.email || '',
+      'participant',
+      data.signatureBase64 || '',
+      'PENDING',
+      ''
+    ]);
+    return jsonResponse({ status: 'ok', role: 'participant' });
+  } catch (err) {
+    return jsonResponse({ status: 'error', message: err.toString() });
+  }
+}
+
+/**
+ * 3. RUN ONCE TO AUTHORIZE & ARM THE 1:30 PM PACED DISPATCH TRIGGER
+ */
+function setup130PMTrigger() {
+  const triggers = ScriptApp.getProjectTriggers();
+  for (let i = 0; i < triggers.length; i++) {
+    if (triggers[i].getHandlerFunction() === 'sendScheduledCertificates') {
+      ScriptApp.deleteTrigger(triggers[i]);
+    }
+  }
+  ScriptApp.newTrigger('sendScheduledCertificates')
+    .timeBased()
+    .everyMinutes(5)
+    .create();
+}
+
+/**
+ * Helper: Builds a spam-safe, basic rich-text thank-you email for BOTH regular patrons and team members
+ */
+function buildThankYouEmail(fullName, isTeam, isTest) {
+  const safeName = String(fullName).replace(/[<>]/g, '');
+  const prefix = isTest ? '[TEST] ' : '';
+  const introLine = isTeam
+    ? 'Thank you for your dedicated service on the organizing team and for participating in The Mico University College ICT Professional Seminar 2026.'
+    : 'Thank you for attending and participating in The Mico University College ICT Professional Seminar 2026. We truly appreciate your presence and engagement.';
+
+  const plainBody =
+    'Dear ' + safeName + ',\\n\\n' +
+    (isTest ? '[TEST DISPATCH] ' : '') +
+    introLine + '\\n\\n' +
+    'Theme: "Navigating Cybersecurity Risks, Professional Responsibility, and Ethical Decision-Making in the Age of GenAI."\\n\\n' +
+    'Please find your official Certificate of Participation attached to this email as a PDF.\\n\\n' +
+    'Warm regards,\\nDepartment of Computer Science\\nThe Mico University College';
+
+  // Clean, basic rich-text HTML (no heavy banners/tables/colors) for high Primary Inbox deliverability
+  const htmlBody =
+    '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:#222222;">' +
+      '<p>Dear <strong>' + safeName + '</strong>,</p>' +
+      '<p>' + (isTest ? '<strong>[TEST DISPATCH]</strong> ' : '') + introLine + '</p>' +
+      '<p><strong>Seminar Theme:</strong> <em>&ldquo;Navigating Cybersecurity Risks, Professional Responsibility, and Ethical Decision-Making in the Age of GenAI.&rdquo;</em></p>' +
+      '<p>Please find your official <strong>Certificate of Participation</strong> attached to this email as a PDF.</p>' +
+      '<p>Warm regards,<br/><strong>Department of Computer Science</strong><br/>The Mico University College</p>' +
+    '</div>';
+
+  return {
+    subject: prefix + 'Certificate of Participation — Mico ICT Professional Seminar 2026',
+    body: plainBody,
+    htmlBody: htmlBody
+  };
+}
+
+/**
+ * 4. TEST FIRE BATCH: Sends test PDFs to unsent Participants & Team, tagging Test_Sent = 'TEST_SENT'
+ */
+function runTestFireBatch() {
+  const hodSig = getConfigValue('HOD_SIG');
+  const chairSig = getConfigValue('CHAIR_SIG');
+  const micoLogoDataUri = fetchImageAsDataUri(MICO_LOGO_URL);
+  const deptLogoDataUri = fetchImageAsDataUri(DEPT_LOGO_URL);
+
+  let sent = 0;
+  const targets = [
+    { sheet: getOrCreateCheckinsSheet(), isTeam: false, sigCol: 5, statusCol: 6, testCol: 7 },
+    { sheet: getOrCreateTeamSheet(), isTeam: true, sigCol: 4, statusCol: 5, testCol: 6 }
+  ];
+
+  for (let t = 0; t < targets.length; t++) {
+    const cfg = targets[t];
+    const rows = cfg.sheet.getDataRange().getValues();
+    for (let i = 1; i < rows.length; i++) {
+      const fullName = rows[i][2];
+      const email = rows[i][3];
+      const sigBase64 = rows[i][cfg.sigCol];
+      const certStatus = rows[i][cfg.statusCol];
+      const testSent = rows[i][cfg.testCol];
+
+      if (certStatus === 'PENDING' && testSent !== 'TEST_SENT' && email) {
+        const pdfBlob = buildCertificatePdf(fullName, sigBase64, hodSig, chairSig, micoLogoDataUri, deptLogoDataUri);
+        const msg = buildThankYouEmail(fullName, cfg.isTeam, true);
+        MailApp.sendEmail({
+          to: email,
+          subject: msg.subject,
+          body: msg.body,
+          htmlBody: msg.htmlBody,
+          attachments: [pdfBlob]
+        });
+        cfg.sheet.getRange(i + 1, cfg.testCol + 1).setValue('TEST_SENT');
+        sent++;
+        if (sent >= 10) break;
+        Utilities.sleep(2500);
+      }
+    }
+    if (sent >= 10) break;
+  }
+
+  return {
+    sent: sent,
+    message: sent > 0
+      ? 'Sent ' + sent + ' test certificate(s) and marked Test_Sent as TEST_SENT so the 1:30 PM live batch skips them.'
+      : 'No unsent non-test rows found in CheckIns or Team.'
+  };
+}
+
+/**
+ * 5. AUTOMATED 1:30 PM LIVE BATCH DISPATCHER (Sends to BOTH Participants & Team; skips SENT & TEST_SENT)
+ */
+function sendScheduledCertificates() {
+  const now = new Date();
+  if (now.getHours() < SEND_START_HOUR || (now.getHours() === SEND_START_HOUR && now.getMinutes() < SEND_START_MINUTE)) {
+    return;
+  }
+
+  const hodSig = getConfigValue('HOD_SIG');
+  const chairSig = getConfigValue('CHAIR_SIG');
+  const micoLogoDataUri = fetchImageAsDataUri(MICO_LOGO_URL);
+  const deptLogoDataUri = fetchImageAsDataUri(DEPT_LOGO_URL);
+
+  let sentThisRun = 0;
+  const targets = [
+    { sheet: getOrCreateCheckinsSheet(), isTeam: false, sigCol: 5, statusCol: 6, testCol: 7 },
+    { sheet: getOrCreateTeamSheet(), isTeam: true, sigCol: 4, statusCol: 5, testCol: 6 }
+  ];
+
+  for (let t = 0; t < targets.length; t++) {
+    const cfg = targets[t];
+    const rows = cfg.sheet.getDataRange().getValues();
+
+    for (let i = 1; i < rows.length; i++) {
+      const fullName = rows[i][2];
+      const email = rows[i][3];
+      const sigBase64 = rows[i][cfg.sigCol];
+      const certStatus = rows[i][cfg.statusCol];
+      const testSent = rows[i][cfg.testCol];
+
+      if (certStatus === 'PENDING' && testSent !== 'TEST_SENT' && email) {
+        try {
+          const pdfBlob = buildCertificatePdf(fullName, sigBase64, hodSig, chairSig, micoLogoDataUri, deptLogoDataUri);
+          const msg = buildThankYouEmail(fullName, cfg.isTeam, false);
+          MailApp.sendEmail({
+            to: email,
+            subject: msg.subject,
+            body: msg.body,
+            htmlBody: msg.htmlBody,
+            attachments: [pdfBlob]
+          });
+          cfg.sheet.getRange(i + 1, cfg.statusCol + 1).setValue('SENT ' + new Date().toLocaleTimeString());
+          sentThisRun++;
+          if (sentThisRun >= MAX_PER_RUN) break;
+          Utilities.sleep(DELAY_MS);
+        } catch (err) {
+          cfg.sheet.getRange(i + 1, cfg.statusCol + 1).setValue('ERROR: ' + err.message);
+        }
+      }
+    }
+    if (sentThisRun >= MAX_PER_RUN) break;
+  }
+}
+
+function fetchImageAsDataUri(url) {
+  try {
+    const resp = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+    if (resp.getResponseCode() === 200) {
+      const blob = resp.getBlob();
+      return 'data:' + blob.getContentType() + ';base64,' + Utilities.base64Encode(blob.getBytes());
+    }
+  } catch (e) {}
+  return '';
+}
+
+/**
+ * 6. 1:1 FULL-PAGE LANDSCAPE PDF CERTIFICATE (RAISED SIGNATURES ABOVE BLUE BORDER)
+ */
+function buildCertificatePdf(fullName, sigBase64, hodSig, chairSig, micoLogo, deptLogo) {
+  const safeName = String(fullName).replace(/[<>]/g, '');
+  const micoImg = micoLogo ? '<img src="' + micoLogo + '" style="position:absolute;top:0.35in;left:0.42in;width:0.95in;height:0.95in;object-fit:contain;" />' : '';
+  const deptImg = deptLogo ? '<img src="' + deptLogo + '" style="position:absolute;top:0.42in;right:0.46in;width:0.76in;height:0.76in;object-fit:contain;" />' : '';
+  const hodImg = hodSig ? '<img src="' + hodSig + '" style="max-height:54px;max-width:170px;display:block;margin:0 auto -4px auto;" />' : '<div style="height:46px;"></div>';
+  const partImg = sigBase64 ? '<img src="' + sigBase64 + '" style="max-height:54px;max-width:170px;display:block;margin:0 auto -4px auto;" />' : '<div style="height:46px;"></div>';
+  const chairImg = chairSig ? '<img src="' + chairSig + '" style="max-height:54px;max-width:170px;display:block;margin:0 auto -4px auto;" />' : '<div style="height:46px;"></div>';
+
+  const html = \`
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <style>
+          @page { size: 11in 8.5in; margin: 0; }
+          html, body { margin: 0; padding: 0; width: 11in; height: 8.5in; font-family: Helvetica, Arial, sans-serif; background: #ffffff; }
+          .page { position: relative; width: 11in; height: 8.5in; box-sizing: border-box; padding: 0.42in 0.72in 0.85in 0.72in; text-align: center; overflow: hidden; }
+          .outer-frame { position: absolute; top: 0.22in; left: 0.22in; right: 0.22in; bottom: 0.22in; border: 3px solid #0D3B8E; pointer-events: none; }
+          .inner-frame { position: absolute; top: 0.30in; left: 0.30in; right: 0.30in; bottom: 0.30in; border: 1.2px solid #00A6FF; pointer-events: none; }
+          .school { font-family: Georgia, serif; font-size: 32px; font-weight: bold; color: #071636; margin-top: 8px; }
+          .dept { font-size: 12px; font-weight: bold; letter-spacing: 3px; color: #1e293b; text-transform: uppercase; margin-top: 4px; }
+          .title { font-family: Georgia, serif; font-size: 40px; font-weight: bold; color: #071636; margin: 18px 0 0 0; letter-spacing: 2px; }
+          .subtitle { font-family: Georgia, serif; font-size: 18px; letter-spacing: 4px; color: #1e293b; margin: 4px 0 10px 0; }
+          .bar { width: 190px; height: 4px; background: #0077E6; margin: 0 auto 10px auto; border-radius: 3px; }
+          .awarded { font-size: 11px; letter-spacing: 3px; font-weight: bold; color: #475569; text-transform: uppercase; }
+          .name { font-size: 32px; font-weight: bold; color: #071636; border-bottom: 2px solid #071636; width: 72%; margin: 10px auto 12px auto; padding-bottom: 5px; }
+          .body { font-size: 13.5px; color: #334155; width: 80%; margin: 0 auto; line-height: 1.5; }
+          .date { font-size: 11.5px; font-weight: bold; letter-spacing: 1.5px; color: #071636; margin-top: 12px; text-transform: uppercase; }
+          .sigs { position: absolute; bottom: 0.82in; left: 0.95in; right: 0.95in; width: 9.1in; border-collapse: collapse; }
+          .sigs td { width: 33.33%; vertical-align: bottom; text-align: center; padding: 0 16px; }
+          .sig-line { border-top: 1.5px solid #071636; padding-top: 5px; }
+          .sig-name { font-size: 11px; font-weight: bold; color: #071636; }
+          .sig-role { font-size: 8.5px; font-weight: bold; color: #475569; text-transform: uppercase; margin-top: 2px; }
+        </style>
+      </head>
+      <body>
+        <div class="page">
+          <div class="outer-frame"></div>
+          <div class="inner-frame"></div>
+          \${micoImg}
+          \${deptImg}
+          <div class="school">The Mico University College</div>
+          <div class="dept">Department of Computer Science</div>
+          <div class="title">CERTIFICATE</div>
+          <div class="subtitle">OF PARTICIPATION</div>
+          <div class="bar"></div>
+          <div class="awarded">Awarded To</div>
+          <div class="name">\${safeName}</div>
+          <div class="body">
+            For actively participating in the <strong>ICT Professional Seminar 2026</strong> entitled<br/>
+            <strong>&ldquo;Navigating Cybersecurity Risks, Professional Responsibility, and Ethical Decision-Making in the Age of GenAI.&rdquo;</strong>
+          </div>
+          <div class="date">GIVEN THIS 1ST DAY OF DECEMBER 2026</div>
+          <table class="sigs">
+            <tr>
+              <td>\${hodImg}<div class="sig-line"><div class="sig-name">Mrs. Sandy Shaw</div><div class="sig-role">H.O.D of Computer Science Dept.</div></div></td>
+              <td>\${partImg}<div class="sig-line"><div class="sig-name">Participant</div><div class="sig-role">Self-Signed Verification</div></div></td>
+              <td>\${chairImg}<div class="sig-line"><div class="sig-name">Jamareo Crumbie</div><div class="sig-role">Seminar Chairperson</div></div></td>
+            </tr>
+          </table>
+        </div>
+      </body>
+    </html>
+  \`;
+
+  return Utilities.newBlob(html, 'text/html', 'certificate.html')
+    .getAs('application/pdf')
+    .setName('Certificate_of_Participation_' + safeName.replace(/\\s+/g, '_') + '.pdf');
+}`;
+
+    document.getElementById('gasCodeBlock').textContent = COMPANION_GAS_SCRIPT;
+
+    function copyGasScript() {
+      const textarea = document.createElement('textarea');
+      textarea.value = COMPANION_GAS_SCRIPT;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+
+      const btn = document.getElementById('copyGasBtn');
+      const original = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = original; }, 1800);
+    }
+
+    /* ============================================================================
+       BOOTSTRAP APPLICATION (LOAD FROM INDEXEDDB & ENFORCE AABB FIT)
+       ============================================================================ */
+    window.addEventListener('load', async () => {
+      await openKioskDB();
+      await migrateFromLegacyLocalStorage();
+
+      const storedUrl = await idbGetSetting('gasUrl', '');
+      gasUrl = storedUrl || DEFAULT_GAS_URL;
+      officialSigs.hod = await idbGetSetting('hodSignatureBase64', '');
+      officialSigs.chair = await idbGetSetting('chairSignatureBase64', '');
+      checkinQueue = await idbGetAllCheckins();
+
+      updateSyncUI();
+      updateOfficialBadges();
+      applyOfficialSigsToPreview();
+
+      scheduleAABBFit();
+      setTimeout(scheduleAABBFit, 120);
+      setTimeout(scheduleAABBFit, 350);
+
+      if (gasUrl) {
+        flushSyncQueue(false);
+        if (!officialSigs.hod && !officialSigs.chair) {
+          restoreOfficialSignaturesFromSheet(false);
+        }
+      }
+    });
+  </script>
+</body>
+</html>
